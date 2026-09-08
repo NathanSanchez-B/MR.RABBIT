@@ -47,9 +47,8 @@ MRRABBIT/
 │   │   ├── Home.jsx               # Página de inicio de MR. RABBIT
 │   │   ├── Login.jsx              # Vista de autenticación del cliente
 │   │   └── Register.jsx           # Formulario de registro de nuevas cuentas
-│   ├── services/                  # Inicialización y configuración de clientes Firebase y MercadoPago
-│   │   ├── firebase.js            # Instancias de auth, db (Firestore) y storage
-│   │   └── mercadopago.js         # Configuración del puente con la pasarela
+│   ├── services/                  # Inicialización y configuración de clientes Firebase
+│   │   └── firebase.js            # Instancias de auth, db (Firestore) y storage
 │   ├── App.jsx                    # Enrutador principal y layout general
 │   ├── index.css                  # Hoja de estilos global y tokens de diseño
 │   └── main.jsx                   # Punto de entrada de la aplicación React
@@ -75,6 +74,8 @@ VITE_FIREBASE_PROJECT_ID=tu-project-id
 VITE_FIREBASE_STORAGE_BUCKET=tu-storage-bucket.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=tu-messaging-sender-id
 VITE_FIREBASE_APP_ID=tu-app-id
+VITE_BACKEND_URL=http://localhost:4000
+VITE_MP_PUBLIC_KEY=tu-public-key-mercadopago
 ```
 
 ### B. Configuración del Backend (`.env` dentro de la carpeta `backend/`)
@@ -84,6 +85,10 @@ Crea un archivo llamado `.env` dentro de la carpeta `backend/` y configura el pu
 PORT=4000
 FRONTEND_URL=http://localhost:5173
 MERCADOPAGO_ACCESS_TOKEN=tu-access-token-de-mercadopago (Ej: APP_USR-... o TEST-...)
+MERCADOPAGO_WEBHOOK_SECRET=tu-secreto-webhook-de-mercadopago
+FIREBASE_PROJECT_ID=tu-project-id
+FIREBASE_CLIENT_EMAIL=tu-client-email
+FIREBASE_PRIVATE_KEY="tu-private-key"
 ```
 
 ---
@@ -131,3 +136,5 @@ Sigue estos pasos para instalar y ejecutar ambos servidores en paralelo en tu en
     Estructuras CSS basadas en Grids y Flexbox flexibles ajustadas para evitar desbordamientos horizontales (`overflow-x`). El menú de navegación (Drawer colapsable) y todos los botones de acción primarios de comercio electrónico están adaptados para cumplir con las dimensiones recomendadas de áreas táctiles en dispositivos móviles (mínimo 44px x 44px).
 4.  **Manual de Cuidados Minimalista y Técnico:**  
     Sección de consulta para el cuidado de mascotas dotada de una jerarquía visual limpia y sobria. Contiene tarjetas de lectura estructurada, alertas de seguridad de bajo contraste y una galería de infografías técnica conectada a un lightbox modal interactivo con desenfoque de fondo.
+5.  **Seguridad y Validación Server-Side:**  
+    El servidor backend se conecta mediante `firebase-admin` a Firestore para validar de manera estricta la existencia y los precios reales de los productos añadidos al carrito antes de generar la preferencia de pago, previniendo alteraciones de precio del lado del cliente. Asimismo, cuenta con Control de Acceso Basado en Roles (RBAC) validando el atributo `role: "admin"` en la base de datos, asegurando la integridad del sistema y previniendo el acceso no autorizado.
