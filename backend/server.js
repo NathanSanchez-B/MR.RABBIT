@@ -5,6 +5,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { MercadoPagoConfig, Preference } = require('mercadopago');
 const admin = require('firebase-admin');
+const { getFirestore } = require('firebase-admin/firestore');
 const { z } = require('zod');
 const crypto = require('crypto');
 
@@ -36,7 +37,12 @@ try {
   console.error('Error inicializando Firebase Admin SDK:', error);
 }
 
-const db = admin.firestore();
+let db;
+try {
+  db = getFirestore();
+} catch (error) {
+  console.error('Error al obtener la instancia de Firestore:', error);
+}
 
 // Initialize MercadoPago
 const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MP_ACCESS_TOKEN || '';
