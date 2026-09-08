@@ -1,0 +1,129 @@
+@font-face {
+  font-family: 'EDO';
+  src: url('./assets/fonts/edo.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #ffffff;
+  --section-bg: #f8f9fa;
+  --card-bg: #ffffff;
+  --text: #55555c;
+  --text-h: #111112;
+  --border: #e4e4e7;
+  --accent: #8e22bb;
+  --accent-bg: rgba(142, 34, 187, 0.06);
+  --accent-border: rgba(142, 34, 187, 0.3);
+  --code-bg: #f4f4f5;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+
+  --sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --heading: 'Outfit', system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 16px/150% var(--sans);
+  letter-spacing: 0.2px;
+  color-scheme: light;
+  color: var(--text);
+  background-color: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: #fbfbfd;
+  color: var(--text);
+}
+
+/* Inversión de contraste para tarjetas base */
+.bento-card, .card, .login-card, .logs-section, .table-responsive {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.04) !important;
+  border-radius: 24px !important;
+}
+
+#root {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--sans);
+  font-weight: 800; /* Compensa la pérdida de la fuente display y mantiene jerarquía */
+  color: var(--text-h);
+  margin-top: 0;
+  letter-spacing: -0.5px;
+}
+
+h1 {
+  font-size: 40px;
+  line-height: 1.15;
+  @media (max-width: 768px) {
+    font-size: 32px;
+  }
+}
+
+h2 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0 0 1em 0;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+/* Transiciones interactivas globales */
+a, button, input, select, textarea {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button:hover, .btn-primary:hover, .btn-secondary:hover {
+  transform: scale(1.02);
+}
+
+button:active, .btn-primary:active, .btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Scrollbar Personalizado */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e4e4e7;
+  border-radius: 5px;
+  border: 2px solid var(--bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Selección */
+::selection {
+  background-color: var(--accent-bg);
+  color: var(--text-h);
+}

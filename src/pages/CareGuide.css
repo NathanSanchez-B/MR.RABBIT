@@ -1,0 +1,408 @@
+.care-page-clean-container {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Encabezado Editorial Minimalista */
+.care-editorial-header {
+  margin-bottom: 60px;
+  text-align: left;
+}
+
+.editorial-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent, #8e22bb);
+  letter-spacing: 1.5px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.editorial-title {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  margin: 0 0 16px 0;
+  text-transform: lowercase;
+  color: var(--text-h, #111112);
+  line-height: 1.1;
+}
+
+.editorial-title::first-letter {
+  text-transform: uppercase;
+}
+
+.editorial-subtitle {
+  font-size: 15px;
+  color: var(--text, #666668);
+  line-height: 1.6;
+  max-width: 700px;
+  margin: 0;
+}
+
+/* Secciones Meta Headers */
+.section-meta-header {
+  text-align: left;
+  margin-bottom: 32px;
+}
+
+.section-meta-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: var(--text-h, #111112);
+  margin: 0 0 6px 0;
+}
+
+.section-meta-header p {
+  font-size: 13.5px;
+  color: var(--text, #666668);
+  margin: 0;
+}
+
+/* ==========================================
+   SECCIÓN 1: REGLAS DE ORO (GRID MINIMALISTA)
+   ========================================== */
+.care-rules-section {
+  margin-bottom: 80px;
+}
+
+.rules-clean-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  width: 100%;
+}
+
+.rule-clean-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 16px;
+  padding: 32px;
+  box-sizing: border-box;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+}
+
+.rule-clean-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.rule-clean-card-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+/* Pastilla o Pill para tag */
+.rule-tag-pill {
+  background-color: #f4f4f5;
+  color: #52525b;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 12px;
+  letter-spacing: 0.5px;
+}
+
+.rule-clean-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-h, #111112);
+  margin: 0 0 10px 0;
+  letter-spacing: -0.3px;
+}
+
+.rule-clean-description {
+  font-size: 13.5px;
+  color: var(--text, #666668);
+  line-height: 1.6;
+  margin: 0 0 20px 0;
+  flex-grow: 1;
+}
+
+/* Caja de Alerta Sobria y de Bajo Contraste */
+.rule-clean-alert-box {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: #f8f9fa; /* Fondo neutro de bajo contraste */
+  box-sizing: border-box;
+}
+
+.alert-box-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #4b5563;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* ==========================================
+   SECCIÓN 2: GALERÍA DE IMÁGENES
+   ========================================== */
+.visual-reference-section {
+  border-top: 1px solid var(--border, #e4e4e7);
+  padding-top: 60px;
+}
+
+.reference-images-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  width: 100%;
+}
+
+.reference-image-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.2s ease;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+}
+
+.reference-image-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(142, 34, 187, 0.2);
+  box-shadow: 0 8px 24px rgba(142, 34, 187, 0.04);
+}
+
+.reference-img-container {
+  width: 100%;
+  height: 200px;
+  position: relative;
+  overflow: hidden;
+  background-color: #f4f4f7;
+}
+
+.reference-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.reference-image-card:hover .reference-thumbnail {
+  transform: scale(1.03);
+}
+
+/* Hover Overlay con Botón Minimalista */
+.reference-img-hover-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(17, 17, 18, 0.25); /* Ligero oscurecimiento */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.reference-image-card:hover .reference-img-hover-overlay {
+  opacity: 1;
+}
+
+.overlay-pill {
+  background: #ffffff;
+  color: #111112;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  display: inline-flex;
+  align-items: center;
+}
+
+.reference-card-footer {
+  padding: 16px;
+  text-align: left;
+}
+
+.reference-card-footer h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h, #111112);
+  margin: 0 0 4px 0;
+}
+
+.reference-card-footer p {
+  font-size: 12px;
+  color: var(--text, #666668);
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* ==========================================
+   SECCIÓN 3: LIGHTBOX MODAL (MODERNO)
+   ========================================== */
+.clean-lightbox-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(17, 17, 18, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.clean-lightbox-modal {
+  background: #111112;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  max-width: 800px;
+  width: 100%;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  overflow-y: auto; /* Habilita scroll si el contenido vertical supera el viewport */
+  animation: slideUp 0.25s ease-out;
+}
+
+.clean-lightbox-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  z-index: 100; /* Asegura quedar por encima de la imagen */
+  transition: all 0.2s ease;
+}
+
+.clean-lightbox-close-btn:hover {
+  background: #ffffff;
+  color: #111112;
+  border-color: #ffffff;
+}
+
+.clean-lightbox-image-wrapper {
+  width: 100%;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 60px 20px 20px 20px; /* Crea espacio superior dedicado para el botón de cerrar */
+  box-sizing: border-box;
+}
+
+.clean-lightbox-large-image {
+  max-width: 100%;
+  max-height: 80vh; /* Ajuste adaptativo vertical óptimo */
+  width: auto;
+  height: auto;
+  object-fit: contain; /* Ajusta la infografía sin cortes laterales o verticales */
+  border-radius: 4px;
+}
+
+.clean-lightbox-caption-bar {
+  background: #111112;
+  padding: 20px 24px;
+  text-align: left;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.clean-lightbox-caption-bar h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 4px 0;
+}
+
+.clean-lightbox-caption-bar p {
+  font-size: 12px;
+  color: #a0a0a5;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Animaciones */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================
+   BREAKPOINTS RESPONSIVE
+   ========================================== */
+@media (max-width: 1024px) {
+  .reference-images-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .care-page-clean-container {
+    padding: 40px 16px;
+  }
+
+  .editorial-title {
+    font-size: 30px;
+  }
+
+  .rules-clean-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .rule-clean-card {
+    padding: 24px;
+  }
+
+  .clean-lightbox-overlay {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .reference-images-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .reference-img-container {
+    height: 160px;
+  }
+}

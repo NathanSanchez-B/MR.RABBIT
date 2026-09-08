@@ -1,0 +1,422 @@
+.admin-orders-container {
+  padding: 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Encabezado */
+.admin-orders-header {
+  margin-bottom: 40px;
+  text-align: left;
+}
+
+.admin-orders-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent, #8e22bb);
+  letter-spacing: 1.5px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.admin-orders-title {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  margin: 0 0 16px 0;
+  text-transform: lowercase;
+  color: var(--text-h, #111112);
+  line-height: 1.1;
+}
+
+.admin-orders-title::first-letter {
+  text-transform: uppercase;
+}
+
+.admin-orders-subtitle {
+  font-size: 15px;
+  color: var(--text, #666668);
+  line-height: 1.6;
+  max-width: 700px;
+  margin: 0;
+}
+
+/* Tarjetas de Métricas */
+.orders-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 48px;
+  width: 100%;
+}
+
+.metric-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+}
+
+.metric-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text, #666668);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metric-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-h, #111112);
+}
+
+/* Estados de Carga y Mensajes */
+.orders-state-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 24px;
+  text-align: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.orders-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(142, 34, 187, 0.1);
+  border-top-color: var(--accent, #8e22bb);
+  border-radius: 50%;
+  animation: orders-spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes orders-spin {
+  to { transform: rotate(360deg); }
+}
+
+.orders-error-box {
+  background: #fdf2f2;
+  border: 1px solid #fde2e2;
+  border-radius: 12px;
+  color: #991b1b;
+  padding: 20px;
+  font-weight: 600;
+}
+
+.orders-empty-box {
+  background: #f9f9fa;
+  border: 1px dashed var(--border, #e4e4e7);
+  border-radius: 20px;
+  padding: 60px 40px;
+}
+
+.empty-box-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.orders-empty-box h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-h, #111112);
+  margin: 0 0 8px 0;
+}
+
+.orders-empty-box p {
+  font-size: 14px;
+  color: var(--text, #666668);
+  margin: 0;
+}
+
+/* Listado de Pedidos */
+.orders-list-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+}
+
+.order-item-card {
+  background: #ffffff;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 20px;
+  padding: 32px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.order-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+/* Encabezado del Pedido */
+.order-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--border, #e4e4e7);
+  padding-bottom: 20px;
+}
+
+.order-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.order-id-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text, #666668);
+  letter-spacing: 0.5px;
+}
+
+.order-id-code {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent, #8e22bb);
+}
+
+.order-meta-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.order-date-text {
+  font-size: 13.5px;
+  color: var(--text, #666668);
+  font-weight: 500;
+}
+
+.order-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+.order-status-pill.pagado {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+/* Detalles del Pedido */
+.order-details-summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text, #666668);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-value {
+  font-size: 13.5px;
+  color: var(--text-h, #111112);
+  word-break: break-all;
+}
+
+.detail-value.text-bold {
+  font-weight: 700;
+}
+
+.detail-value.total-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-h, #111112);
+}
+
+/* Desglose de Productos */
+.order-products-table-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.products-table-title {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-h, #111112);
+  margin: 0;
+  letter-spacing: 0.5px;
+  border-bottom: 1px dashed var(--border, #e4e4e7);
+  padding-bottom: 10px;
+}
+
+.products-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.product-row-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-grow: 1;
+}
+
+.product-row-thumb {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 8px;
+  background-color: #f4f4f7;
+  border: 1px solid var(--border, #e4e4e7);
+}
+
+.product-row-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.product-row-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h, #111112);
+  text-align: left;
+}
+
+.product-row-price {
+  font-size: 12px;
+  color: var(--text, #666668);
+}
+
+.product-row-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.product-row-qty {
+  font-size: 13px;
+  color: var(--text, #666668);
+}
+
+.product-row-qty strong {
+  color: var(--text-h, #111112);
+}
+
+.product-row-subtotal {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h, #111112);
+  min-width: 90px;
+  text-align: right;
+}
+
+.no-products-msg {
+  font-size: 13px;
+  color: var(--text, #666668);
+  font-style: italic;
+  margin: 0;
+}
+
+/* ==========================================
+   BREAKPOINTS RESPONSIVE
+   ========================================== */
+@media (max-width: 900px) {
+  .orders-metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .order-details-summary {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-orders-container {
+    padding: 40px 16px;
+  }
+
+  .admin-orders-title {
+    font-size: 30px;
+  }
+
+  .order-item-card {
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .order-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .order-meta-info {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .product-row-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--border, #e4e4e7);
+    padding-bottom: 12px;
+  }
+
+  .product-row-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .product-row-subtotal {
+    text-align: right;
+  }
+}

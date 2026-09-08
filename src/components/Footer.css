@@ -1,0 +1,95 @@
+.main-footer {
+  background: #1a1a1a;
+  border-top: 1px solid #2a2a2a;
+  padding: 80px 0 40px;
+  margin-top: auto;
+  color: #cccccc;
+  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.footer-container {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto 60px;
+  text-align: left;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.footer-brand {
+  max-width: 350px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.footer-logo {
+  font-family: 'EDO', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+}
+
+.footer-tagline {
+  line-height: 1.7;
+  margin: 0;
+}
+
+.footer-links h4,
+.footer-policies h4 {
+  font-family: var(--heading);
+  color: #ffffff;
+  margin-top: 0;
+  margin-bottom: 24px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.footer-links ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-links ul li a {
+  color: #cccccc;
+  text-decoration: none;
+  transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.2s ease;
+}
+
+.footer-links ul li a:hover {
+  color: var(--accent);
+  padding-left: 2px;
+}
+
+.no-animals-notice {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 320px;
+  margin: 0;
+  border-left: 2px solid #8e22bb; /* Morado de acento para la línea ética */
+  padding-left: 14px;
+}
+
+.footer-bottom {
+  border-top: 1px solid #2a2a2a;
+  padding: 30px 24px 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+  font-size: 12px;
+  color: #888888;
+  box-sizing: border-box;
+}
