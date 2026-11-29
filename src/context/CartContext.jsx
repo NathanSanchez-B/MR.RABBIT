@@ -35,7 +35,7 @@ export function CartProvider({ children }) {
         }
         return prevItems.map((item) =>
           item.productId === product.productId
-            ? { ...item, quantity: newQty }
+            ? { ...item, stock: product.stock ?? item.stock, quantity: newQty }
             : item
         );
       }
@@ -50,6 +50,7 @@ export function CartProvider({ children }) {
         productId: product.productId,
         name: product.name,
         price: product.price,
+        stock: product.stock,
         imageUrl: product.imageUrl,
         category: product.category,
         petType: product.petType,
@@ -67,11 +68,21 @@ export function CartProvider({ children }) {
       removeFromCart(productId);
       return;
     }
+
+    const currentItem = cartItems.find((item) => item.productId === productId);
+    if (currentItem && currentItem.stock !== undefined && newQuantity > currentItem.stock) {
+      alert(`Lo sentimos, no hay suficiente stock disponible. Stock máximo: ${currentItem.stock}`);
+      return;
+    }
     
     setCartItems((prevItems) =>
-      prevItems.map((item) =>
-        item.productId === productId ? { ...item, quantity: newQuantity } : item
-      )
+      prevItems.map((item) => {
+        if (item.productId !== productId) return item;
+        if (item.stock !== undefined && newQuantity > item.stock) {
+          return item;
+        }
+        return { ...item, quantity: newQuantity };
+      })
     );
   };
 

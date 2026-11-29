@@ -5,6 +5,7 @@ import AdminRoute from './components/AdminRoute';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
+import { Toaster } from '@/components/ui/sonner';
 
 // Páginas
 import Home from './pages/Home';
@@ -49,6 +50,7 @@ function App() {
 
           <Footer />
           <WhatsAppButton />
+          <Toaster richColors position="top-right" />
         </Router>
       </CartProvider>
     </AuthProvider>

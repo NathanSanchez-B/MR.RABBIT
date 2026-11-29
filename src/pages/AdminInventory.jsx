@@ -1,18 +1,79 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { auth, db } from '../services/firebase';
-import { 
-  collection, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  doc, 
-  onSnapshot, 
-  runTransaction 
+import {
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  runTransaction
 } from 'firebase/firestore';
+import { toast } from 'sonner';
+import {
+  PlusIcon,
+  MinusIcon,
+  UploadIcon,
+  Trash2Icon,
+  PauseCircleIcon,
+  PlayCircleIcon
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger
+} from '@/components/ui/alert-dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
 import './AdminInventory.css';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+
+function createInventoryLog({ productId, type, quantity, previousStock, newStock, userId }) {
+  return {
+    logId: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    productId,
+    type,
+    quantity,
+    previousStock,
+    newStock,
+    userId,
+    timestamp: new Date().toISOString()
+  };
+}
 
 // Subida firmada: el backend (solo admins) genera la firma; el API secret nunca llega al navegador.
 async function uploadProductImage(file) {
@@ -71,20 +132,25 @@ function AdminInventory() {
     }
 
     const productsColRef = collection(db, 'products');
-    const unsubscribe = onSnapshot(productsColRef, (querySnapshot) => {
-      const productsList = [];
-      querySnapshot.forEach((docSnapshot) => {
-        productsList.push({
-          productId: docSnapshot.id,
-          ...docSnapshot.data()
+    const unsubscribe = onSnapshot(
+      productsColRef,
+      (querySnapshot) => {
+        const productsList = [];
+        querySnapshot.forEach((docSnapshot) => {
+          productsList.push({
+            productId: docSnapshot.id,
+            ...docSnapshot.data()
+          });
         });
-      });
-      setProducts(productsList);
-      setLoading(false);
-    }, (error) => {
-      console.error("Error en conexión en tiempo real con Firestore:", error);
-      setLoading(false);
-    });
+        setProducts(productsList);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Error en conexión en tiempo real con Firestore:', error);
+        toast.error('Error de conexión con Firestore.');
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
   }, [user]);
@@ -114,21 +180,19 @@ function AdminInventory() {
 
     const nameVal = newName.trim();
     const priceVal = parseFloat(newPrice);
-    const stockVal = parseInt(newStock);
+    const stockVal = parseInt(newStock, 10);
     const descVal = newDesc.trim();
     const petTypeVal = newPetType;
     const categoryVal = newCategory;
 
     if (!nameVal || isNaN(priceVal) || isNaN(stockVal) || !descVal || !petTypeVal || !categoryVal || !imageFile) {
-      alert("Por favor completa todos los campos requeridos.");
+      toast.warning('Por favor completa todos los campos requeridos.');
       return;
     }
 
     setIsSubmittingForm(true);
 
     try {
-      if (!imageFile) throw new Error("No se ha seleccionado ninguna imagen");
-
       const publicUrl = await uploadProductImage(imageFile);
 
       const createdProduct = {
@@ -146,28 +210,26 @@ function AdminInventory() {
 
       const docRef = await addDoc(collection(db, 'products'), createdProduct);
 
-      const newLog = {
-        logId: `log_${Date.now()}`,
+      const newLog = createInventoryLog({
         productId: docRef.id,
         type: 'entrada',
         quantity: stockVal,
         previousStock: 0,
         newStock: stockVal,
-        userId: user.uid,
-        timestamp: new Date().toISOString()
-      };
+        userId: user.uid
+      });
       setLogs((l) => [newLog, ...l]);
 
-      // 6. Resetear estados locales
       setNewName('');
       setNewPrice('');
       setNewStock('');
       setNewDesc('');
       setImageFile(null);
       setShowAddForm(false);
+      toast.success(`Producto "${nameVal}" registrado correctamente.`);
     } catch (error) {
-      console.error("Error:", error);
-      alert(`Ocurrió un error al guardar el producto.\n${error.message}`);
+      console.error('Error:', error);
+      toast.error(`Ocurrió un error al guardar el producto: ${error.message}`);
     } finally {
       setIsSubmittingForm(false);
     }
@@ -177,36 +239,36 @@ function AdminInventory() {
   const handleAdjustStock = async (productId, amount) => {
     try {
       const productDocRef = doc(db, 'products', productId);
-      
-      await runTransaction(db, async (transaction) => {
+
+      const { oldStock, updatedStock } = await runTransaction(db, async (transaction) => {
         const productDoc = await transaction.get(productDocRef);
         if (!productDoc.exists()) {
-          throw new Error("El producto no existe.");
+          throw new Error('El producto no existe.');
         }
 
-        const oldStock = productDoc.data().stock || 0;
-        const updatedStock = Math.max(0, oldStock + amount);
+        const currentStock = productDoc.data().stock || 0;
+        const nextStock = Math.max(0, currentStock + amount);
 
         transaction.update(productDocRef, {
-          stock: updatedStock,
+          stock: nextStock,
           updatedAt: new Date().toISOString()
         });
 
-        const newLog = {
-          logId: `log_${Date.now()}`,
-          productId,
-          type: amount > 0 ? 'entrada' : 'ajuste',
-          quantity: Math.abs(amount),
-          previousStock: oldStock,
-          newStock: updatedStock,
-          userId: user.uid,
-          timestamp: new Date().toISOString()
-        };
-        setLogs((l) => [newLog, ...l]);
+        return { oldStock: currentStock, updatedStock: nextStock };
       });
+
+      const newLog = createInventoryLog({
+        productId,
+        type: amount > 0 ? 'entrada' : 'ajuste',
+        quantity: Math.abs(amount),
+        previousStock: oldStock,
+        newStock: updatedStock,
+        userId: user.uid
+      });
+      setLogs((l) => [newLog, ...l]);
     } catch (error) {
-      console.error("Error al ajustar stock en transacción:", error);
-      alert("Error al actualizar stock. Inténtalo de nuevo.");
+      console.error('Error al ajustar stock en transacción:', error);
+      toast.error('Error al actualizar stock. Inténtalo de nuevo.');
     }
   };
 
@@ -218,187 +280,312 @@ function AdminInventory() {
         isActive: !currentActive,
         updatedAt: new Date().toISOString()
       });
+      toast.success(!currentActive ? 'Producto activado.' : 'Producto pausado.');
     } catch (error) {
-      console.error("Error al cambiar estado activo del producto:", error);
+      console.error('Error al cambiar estado activo del producto:', error);
+      toast.error('No se pudo actualizar el estado del producto.');
     }
   };
 
-  // 5. Eliminar producto físicamente
+  // 5. Eliminar producto físicamente (confirmado vía AlertDialog)
   const handleDeleteProduct = async (productId, productName) => {
-    const confirmDelete = window.confirm(`¿Estás seguro de que deseas eliminar permanentemente el producto "${productName}"?`);
-    if (!confirmDelete) return;
-
     try {
       const productDocRef = doc(db, 'products', productId);
       await deleteDoc(productDocRef);
 
-      const newLog = {
-        logId: `log_${Date.now()}`,
+      const newLog = createInventoryLog({
         productId,
         type: 'ajuste',
         quantity: 0,
         previousStock: 0,
         newStock: 0,
-        userId: user.uid,
-        timestamp: new Date().toISOString()
-      };
+        userId: user.uid
+      });
       setLogs((l) => [newLog, ...l]);
+      toast.success(`Producto "${productName}" eliminado permanentemente.`);
     } catch (error) {
-      console.error("Error al eliminar producto de Firestore:", error);
-      alert("No se pudo eliminar el producto de la base de datos.");
+      console.error('Error al eliminar producto de Firestore:', error);
+      toast.error('No se pudo eliminar el producto de la base de datos.');
     }
   };
 
   return (
     <main className="admin-container">
       <div className="admin-header">
-        <h1>Inventario</h1>
-        <button className="btn-add-product" onClick={() => setShowAddForm(true)}>
-          Nuevo Producto
-        </button>
-      </div>
+        <div>
+          <span className="block text-xs font-bold uppercase tracking-widest text-primary mb-2">
+            Panel de Administración
+          </span>
+          <h1>Inventario</h1>
+        </div>
 
-      {showAddForm && (
-        <div className="admin-modal-overlay">
-          <div className="admin-modal-content">
-            <form className="add-product-form" onSubmit={handleAddProduct}>
-              <div className="modal-header">
-                <h3>Registrar Nuevo Producto</h3>
-                <button type="button" className="btn-close-modal" onClick={() => setShowAddForm(false)}>✕</button>
-              </div>
-              <div className="form-grid">
-                <div className="form-group">
-                  <label>Nombre del Producto *</label>
-                  <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} required />
+        <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <PlusIcon className="size-4" />
+              Nuevo Producto
+            </Button>
+          </DialogTrigger>
+
+          <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+              <DialogDescription>
+                Completa los datos del producto y sube su fotografía en formato PNG con subida firmada.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={handleAddProduct} className="grid gap-4 py-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label htmlFor="prod-name">Nombre del Producto *</Label>
+                  <Input
+                    id="prod-name"
+                    type="text"
+                    placeholder="Ej. Heno de Timothy Premium 1kg"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    required
+                  />
                 </div>
-                <div className="form-group">
-                  <label>Precio (MXN) *</label>
-                  <input type="number" step="0.01" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} required />
+
+                <div className="grid gap-2">
+                  <Label htmlFor="prod-price">Precio (MXN) *</Label>
+                  <Input
+                    id="prod-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={newPrice}
+                    onChange={(e) => setNewPrice(e.target.value)}
+                    required
+                  />
                 </div>
-                <div className="form-group">
-                  <label>Stock Inicial *</label>
-                  <input type="number" value={newStock} onChange={(e) => setNewStock(e.target.value)} required />
+
+                <div className="grid gap-2">
+                  <Label htmlFor="prod-stock">Stock Inicial *</Label>
+                  <Input
+                    id="prod-stock"
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={newStock}
+                    onChange={(e) => setNewStock(e.target.value)}
+                    required
+                  />
                 </div>
-                <div className="form-group">
-                  <label>Tipo de Mascota *</label>
-                  <select value={newPetType} onChange={(e) => setNewPetType(e.target.value)}>
-                    <option value="conejos">Conejos</option>
-                    <option value="cobayas">Cobayas</option>
-                    <option value="hamsteres">Hámsteres</option>
-                  </select>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="prod-pet">Tipo de Mascota *</Label>
+                  <Select value={newPetType} onValueChange={setNewPetType}>
+                    <SelectTrigger id="prod-pet" className="w-full">
+                      <SelectValue placeholder="Selecciona mascota" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="conejos">Conejos</SelectItem>
+                      <SelectItem value="cobayas">Cobayas</SelectItem>
+                      <SelectItem value="hamsteres">Hámsteres</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="form-group">
-                  <label>Categoría *</label>
-                  <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
-                    <option value="alimentacion">Alimentación</option>
-                    <option value="heno">Henos Selectos</option>
-                    <option value="snacks">Snacks y Roer</option>
-                    <option value="higiene">Higiene y Salud</option>
-                    <option value="accesorios">Accesorios</option>
-                  </select>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="prod-category">Categoría *</Label>
+                  <Select value={newCategory} onValueChange={setNewCategory}>
+                    <SelectTrigger id="prod-category" className="w-full">
+                      <SelectValue placeholder="Selecciona categoría" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="alimentacion">Alimentación</SelectItem>
+                      <SelectItem value="heno">Henos Selectos</SelectItem>
+                      <SelectItem value="snacks">Snacks y Roer</SelectItem>
+                      <SelectItem value="higiene">Higiene y Salud</SelectItem>
+                      <SelectItem value="accesorios">Accesorios</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="form-group full-width">
-                  <label>Descripción *</label>
-                  <textarea 
-                    value={newDesc} 
-                    onChange={(e) => setNewDesc(e.target.value)} 
-                    rows="3" 
+
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label htmlFor="prod-desc">Descripción *</Label>
+                  <textarea
+                    id="prod-desc"
+                    value={newDesc}
+                    onChange={(e) => setNewDesc(e.target.value)}
+                    rows="3"
                     placeholder="Escribe una descripción completa del producto..."
                     required
-                  ></textarea>
+                    className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  />
                 </div>
-                 <div className="form-group full-width">
-                  <label className="form-label-title">Subir Foto del Producto (Archivo PNG transparente) *</label>
-                  <input 
+
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label htmlFor="product-image-upload">
+                    Subir Foto del Producto (Archivo PNG transparente) *
+                  </Label>
+                  <input
                     id="product-image-upload"
-                    type="file" 
-                    accept="image/png" 
-                    onChange={(e) => setImageFile(e.target.files[0] || null)} 
-                    required 
+                    type="file"
+                    accept="image/png"
+                    onChange={(e) => setImageFile(e.target.files[0] || null)}
+                    required
                     className="native-file-input"
                   />
                   <label htmlFor="product-image-upload" className="custom-file-upload">
-                    <span className="upload-icon">📁</span>
+                    <UploadIcon className="size-5 text-primary" />
                     <span className="upload-text">
-                      {imageFile ? `Archivo: ${imageFile.name}` : 'Haz clic aquí para seleccionar imagen'}
+                      {imageFile ? `Archivo: ${imageFile.name}` : 'Haz clic aquí para seleccionar imagen PNG'}
                     </span>
                   </label>
                 </div>
               </div>
-              <div className="modal-actions">
-                <button type="button" className="btn-cancel-modal" disabled={isSubmittingForm} onClick={() => setShowAddForm(false)}>Cancelar</button>
-                <button 
-                  type="submit" 
-                  className="btn-submit-product" 
+
+              <DialogFooter className="mt-4">
+                <Button
+                  type="button"
+                  variant="outline"
                   disabled={isSubmittingForm}
+                  onClick={() => setShowAddForm(false)}
                 >
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={isSubmittingForm}>
                   {isSubmittingForm ? 'Guardando...' : 'Guardar Producto'}
-                </button>
-              </div>
+                </Button>
+              </DialogFooter>
             </form>
-          </div>
-        </div>
-      )}
+          </DialogContent>
+        </Dialog>
+      </div>
 
       <div className="admin-grid-layout">
-        {/* Tabla de Productos */}
+        {/* Tabla de Productos con primitivas shadcn/ui */}
         <section className="inventory-section">
           <h3>Listado de Productos</h3>
-          <div className="table-responsive">
-            <table className="inventory-table">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Mascota</th>
-                  <th>Categoría</th>
-                  <th>Precio</th>
-                  <th>Stock</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="table-responsive rounded-2xl border border-border bg-card p-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>Mascota</TableHead>
+                  <TableHead>Categoría</TableHead>
+                  <TableHead>Precio</TableHead>
+                  <TableHead>Stock</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {products.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" style={{ textAlign: 'center', padding: '30px', color: 'var(--text)' }}>
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                       No hay productos registrados en la base de datos.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   products.map((p) => (
-                    <tr key={p.productId} className={p.stock < 5 ? 'low-stock-row' : ''}>
-                      <td>
-                        <strong>{p.name}</strong>
-                        {p.stock < 5 && <span className="low-stock-badge">Stock bajo</span>}
-                      </td>
-                      <td>{p.petType}</td>
-                      <td><span className="cat-badge">{p.category}</span></td>
-                      <td>${p.price.toFixed(2)}</td>
-                      <td className="stock-column">
-                        <button className="btn-adjust" onClick={() => handleAdjustStock(p.productId, -1)}>-</button>
-                        <span className="stock-value">{p.stock}</span>
-                        <button className="btn-adjust" onClick={() => handleAdjustStock(p.productId, 1)}>+</button>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${p.isActive ? 'active' : 'inactive'}`}>
-                          {p.isActive ? 'Activo' : 'Pausado'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="actions-cell-buttons">
-                          <button className="btn-toggle-active" onClick={() => handleToggleActive(p.productId, p.isActive)}>
-                            {p.isActive ? 'Pausar' : 'Activar'}
-                          </button>
-                          <button className="btn-delete-product" onClick={() => handleDeleteProduct(p.productId, p.name)}>
-                            Eliminar
-                          </button>
+                    <TableRow key={p.productId} className={p.stock < 5 ? 'bg-amber-50/50' : ''}>
+                      <TableCell className="font-medium">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-foreground font-semibold">{p.name}</span>
+                          {p.stock < 5 && (
+                            <Badge variant="destructive" className="w-fit text-[10px] px-1.5 py-0">
+                              Stock bajo
+                            </Badge>
+                          )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="capitalize">{p.petType}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="capitalize">
+                          {p.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono font-medium">
+                        ${Number(p.price || 0).toFixed(2)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            aria-label={`Disminuir stock de ${p.name}`}
+                            onClick={() => handleAdjustStock(p.productId, -1)}
+                          >
+                            <MinusIcon className="size-3" />
+                          </Button>
+                          <span className="min-w-[2ch] text-center font-semibold">{p.stock}</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            aria-label={`Aumentar stock de ${p.name}`}
+                            onClick={() => handleAdjustStock(p.productId, 1)}
+                          >
+                            <PlusIcon className="size-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={p.isActive ? 'default' : 'outline'}>
+                          {p.isActive ? 'Activo' : 'Pausado'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleToggleActive(p.productId, p.isActive)}
+                          >
+                            {p.isActive ? (
+                              <>
+                                <PauseCircleIcon className="size-3.5" />
+                                Pausar
+                              </>
+                            ) : (
+                              <>
+                                <PlayCircleIcon className="size-3.5" />
+                                Activar
+                              </>
+                            )}
+                          </Button>
+
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button type="button" variant="destructive" size="xs">
+                                <Trash2Icon className="size-3.5" />
+                                Eliminar
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>¿Eliminar producto?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  ¿Estás seguro de que deseas eliminar permanentemente el producto{' '}
+                                  <strong>&ldquo;{p.name}&rdquo;</strong>? Esta acción no se puede deshacer.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  variant="destructive"
+                                  onClick={() => handleDeleteProduct(p.productId, p.name)}
+                                >
+                                  Sí, eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
@@ -407,24 +594,29 @@ function AdminInventory() {
           <h3>Movimientos</h3>
           <div className="logs-list">
             {logs.length === 0 ? (
-              <p style={{ fontSize: '13px', color: 'var(--text)', margin: '10px 0' }}>
+              <p className="text-xs text-muted-foreground my-2">
                 Sin registros de movimientos en esta sesión.
               </p>
             ) : (
               logs.map((log) => {
-                const prod = products.find((p) => p.productId === log.productId) || { name: 'Producto Modificado/Eliminado' };
+                const prod = products.find((p) => p.productId === log.productId) || {
+                  name: 'Producto Modificado/Eliminado'
+                };
                 return (
                   <div className="log-card" key={log.logId}>
                     <div className="log-meta">
-                      <span className={`log-type ${log.type}`}>
+                      <Badge variant={log.type === 'entrada' ? 'default' : 'secondary'}>
                         {log.type === 'entrada' ? 'Entrada' : 'Ajuste'}
-                      </span>
+                      </Badge>
                       <span className="log-date">{new Date(log.timestamp).toLocaleTimeString()}</span>
                     </div>
                     <p className="log-text">
-                      <strong>{prod.name}</strong>: {log.type === 'entrada' ? 'Se agregaron' : 'Se retiraron'} {log.quantity} unidades.
+                      <strong>{prod.name}</strong>:{' '}
+                      {log.type === 'entrada' ? 'Se agregaron' : 'Se retiraron'} {log.quantity} unidades.
                     </p>
-                    <p className="log-stock-info">Stock: {log.previousStock} &rarr; {log.newStock}</p>
+                    <p className="log-stock-info">
+                      Stock: {log.previousStock} &rarr; {log.newStock}
+                    </p>
                   </div>
                 );
               })

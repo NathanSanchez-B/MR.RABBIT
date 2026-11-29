@@ -1,3 +1,8 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
 @font-face {
   font-family: 'EDO';
   src: url('./assets/fonts/edo.ttf') format('truetype');
@@ -7,6 +12,7 @@
 }
 
 :root {
+  /* Variables originales del proyecto (vistas públicas) */
   --bg: #ffffff;
   --section-bg: #f8f9fa;
   --card-bg: #ffffff;
@@ -23,6 +29,27 @@
   --heading: 'Outfit', system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
+  /* Tokens del tema shadcn/ui vinculados al color primario de marca (#8e22bb) */
+  --radius: 0.75rem;
+  --background: #ffffff;
+  --foreground: #111112;
+  --card: #ffffff;
+  --card-foreground: #111112;
+  --popover: #ffffff;
+  --popover-foreground: #111112;
+  --primary: #8e22bb;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent-ui: #f3e8ff;
+  --accent-foreground: #6b21a8;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --input: #e4e4e7;
+  --ring: #8e22bb;
+
   font: 16px/150% var(--sans);
   letter-spacing: 0.2px;
   color-scheme: light;
@@ -34,73 +61,103 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-body, html {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  overflow-x: hidden;
-  background-color: #fbfbfd;
-  color: var(--text);
+@theme inline {
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-ui);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
-/* Inversión de contraste para tarjetas base */
-.bento-card, .card, .login-card, .logs-section, .table-responsive {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.04) !important;
-  border-radius: 24px !important;
-}
-
-#root {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  max-width: none;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--sans);
-  font-weight: 800; /* Compensa la pérdida de la fuente display y mantiene jerarquía */
-  color: var(--text-h);
-  margin-top: 0;
-  letter-spacing: -0.5px;
-}
-
-h1 {
-  font-size: 40px;
-  line-height: 1.15;
-  @media (max-width: 768px) {
-    font-size: 32px;
+@layer base {
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
+    background-color: #fbfbfd;
+    color: var(--text);
   }
-}
 
-h2 {
-  font-size: 28px;
-  line-height: 1.2;
-}
+  /* Tarjetas base sin !important para no colisionar con utilidades de Tailwind */
+  .bento-card, .card, .login-card, .logs-section, .table-responsive {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    border-radius: 24px;
+  }
 
-p {
-  margin: 0 0 1em 0;
-}
+  #root {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
 
-p:last-child {
-  margin-bottom: 0;
-}
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--sans);
+    font-weight: 800;
+    color: var(--text-h);
+    margin-top: 0;
+    letter-spacing: -0.5px;
+  }
 
-/* Transiciones interactivas globales */
-a, button, input, select, textarea {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
+  h1 {
+    font-size: 40px;
+    line-height: 1.15;
+    @media (max-width: 768px) {
+      font-size: 32px;
+    }
+  }
 
-button:hover, .btn-primary:hover, .btn-secondary:hover {
-  transform: scale(1.02);
-}
+  h2 {
+    font-size: 28px;
+    line-height: 1.2;
+  }
 
-button:active, .btn-primary:active, .btn-secondary:active {
-  transform: scale(0.98);
+  p {
+    margin: 0 0 1em 0;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Transiciones interactivas globales */
+  a, button, input, select, textarea {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .btn-primary:hover, .btn-secondary:hover {
+    transform: scale(1.02);
+  }
+
+  .btn-primary:active, .btn-secondary:active {
+    transform: scale(0.98);
+  }
 }
 
 /* Scrollbar Personalizado */
