@@ -17,12 +17,18 @@ import {
   UploadIcon,
   Trash2Icon,
   PauseCircleIcon,
-  PlayCircleIcon
+  PlayCircleIcon,
+  PencilIcon,
+  PackageIcon,
+  SparklesIcon,
+  TagIcon,
+  TruckIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -36,8 +42,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger
+  DialogTitle
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -61,6 +66,8 @@ import {
 import './AdminInventory.css';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+
+const DEFAULT_BUNDLE_GROUP = () => ({ label: 'Complemento', choicesText: '' });
 
 function createInventoryLog({ productId, type, quantity, previousStock, newStock, userId }) {
   return {
@@ -114,8 +121,9 @@ function AdminInventory() {
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState([]);
 
-  // Formulario de creación de producto
-  const [showAddForm, setShowAddForm] = useState(false);
+  // Estado del modal de creación / edición de producto
+  const [showProductDialog, setShowProductDialog] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [newStock, setNewStock] = useState('');
@@ -123,6 +131,14 @@ function AdminInventory() {
   const [newCategory, setNewCategory] = useState('alimentacion');
   const [newDesc, setNewDesc] = useState('');
   const [imageFile, setImageFile] = useState(null);
+
+  // Atributos de Fase 3B: Novedad, Promoción, Envío Gratis y Paquete Configurable
+  const [isNew, setIsNew] = useState(false);
+  const [isPromo, setIsPromo] = useState(false);
+  const [freeShipping, setFreeShipping] = useState(false);
+  const [isBundle, setIsBundle] = useState(false);
+  const [bundleGroups, setBundleGroups] = useState([DEFAULT_BUNDLE_GROUP()]);
+
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
 
   // 1. Escucha en tiempo real de Firestore
@@ -155,6 +171,68 @@ function AdminInventory() {
     return () => unsubscribe();
   }, [user]);
 
+  const resetFormState = () => {
+    setEditingProduct(null);
+    setNewName('');
+    setNewPrice('');
+    setNewStock('');
+    setNewPetType('conejos');
+    setNewCategory('alimentacion');
+    setNewDesc('');
+    setImageFile(null);
+    setIsNew(false);
+    setIsPromo(false);
+    setFreeShipping(false);
+    setIsBundle(false);
+    setBundleGroups([DEFAULT_BUNDLE_GROUP()]);
+  };
+
+  const openCreateDialog = () => {
+    resetFormState();
+    setShowProductDialog(true);
+  };
+
+  const openEditDialog = (product) => {
+    setEditingProduct(product);
+    setNewName(product.name || '');
+    setNewPrice(String(product.price ?? ''));
+    setNewStock(String(product.stock ?? ''));
+    setNewPetType(product.petType || 'conejos');
+    setNewCategory(product.category || 'alimentacion');
+    setNewDesc(product.description || '');
+    setImageFile(null);
+    setIsNew(Boolean(product.isNew));
+    setIsPromo(Boolean(product.isPromo));
+    setFreeShipping(Boolean(product.freeShipping));
+    setIsBundle(Boolean(product.isBundle));
+
+    if (Array.isArray(product.bundleOptions) && product.bundleOptions.length > 0) {
+      setBundleGroups(
+        product.bundleOptions.map((opt) => ({
+          label: opt.label || '',
+          choicesText: Array.isArray(opt.choices) ? opt.choices.join(', ') : ''
+        }))
+      );
+    } else {
+      setBundleGroups([DEFAULT_BUNDLE_GROUP()]);
+    }
+    setShowProductDialog(true);
+  };
+
+  const handleAddBundleGroup = () => {
+    setBundleGroups((prev) => [...prev, { label: '', choicesText: '' }]);
+  };
+
+  const handleRemoveBundleGroup = (index) => {
+    setBundleGroups((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev));
+  };
+
+  const handleBundleGroupChange = (index, field, value) => {
+    setBundleGroups((prev) =>
+      prev.map((group, idx) => (idx === index ? { ...group, [field]: value } : group))
+    );
+  };
+
   // Protección de ruta
   if (!user || user.role !== 'admin') {
     return (
@@ -174,8 +252,8 @@ function AdminInventory() {
     );
   }
 
-  // 2. Inserción de Productos
-  const handleAddProduct = async (e) => {
+  // 2. Creación o Edición de Productos
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
 
     const nameVal = newName.trim();
@@ -184,18 +262,51 @@ function AdminInventory() {
     const descVal = newDesc.trim();
     const petTypeVal = newPetType;
     const categoryVal = newCategory;
+    const isEditing = Boolean(editingProduct);
 
-    if (!nameVal || isNaN(priceVal) || isNaN(stockVal) || !descVal || !petTypeVal || !categoryVal || !imageFile) {
+    if (
+      !nameVal ||
+      isNaN(priceVal) ||
+      isNaN(stockVal) ||
+      !descVal ||
+      !petTypeVal ||
+      !categoryVal ||
+      (!isEditing && !imageFile)
+    ) {
       toast.warning('Por favor completa todos los campos requeridos.');
       return;
+    }
+
+    let parsedBundleOptions = [];
+    if (isBundle) {
+      parsedBundleOptions = bundleGroups
+        .map((group) => ({
+          label: group.label.trim(),
+          choices: group.choicesText
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean)
+        }))
+        .filter((group) => group.label.length > 0 && group.choices.length > 0);
+
+      if (parsedBundleOptions.length === 0) {
+        toast.warning(
+          'Para un Paquete Configurable, define al menos un selector y sus opciones separadas por coma.'
+        );
+        return;
+      }
     }
 
     setIsSubmittingForm(true);
 
     try {
-      const publicUrl = await uploadProductImage(imageFile);
+      let publicUrl = editingProduct?.imageUrl || '';
+      if (imageFile) {
+        publicUrl = await uploadProductImage(imageFile);
+      }
 
-      const createdProduct = {
+      const nowIso = new Date().toISOString();
+      const productPayload = {
         name: nameVal,
         description: descVal,
         price: priceVal,
@@ -203,30 +314,56 @@ function AdminInventory() {
         petType: petTypeVal,
         category: categoryVal,
         imageUrl: publicUrl,
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        isNew: Boolean(isNew),
+        isPromo: Boolean(isPromo),
+        freeShipping: Boolean(freeShipping),
+        isBundle: Boolean(isBundle),
+        bundleOptions: isBundle ? parsedBundleOptions : [],
+        updatedAt: nowIso
       };
 
-      const docRef = await addDoc(collection(db, 'products'), createdProduct);
+      if (isEditing) {
+        const productDocRef = doc(db, 'products', editingProduct.productId);
+        await updateDoc(productDocRef, productPayload);
 
-      const newLog = createInventoryLog({
-        productId: docRef.id,
-        type: 'entrada',
-        quantity: stockVal,
-        previousStock: 0,
-        newStock: stockVal,
-        userId: user.uid
-      });
-      setLogs((l) => [newLog, ...l]);
+        const prevStock = Number(editingProduct.stock) || 0;
+        if (prevStock !== stockVal) {
+          const diff = stockVal - prevStock;
+          const newLog = createInventoryLog({
+            productId: editingProduct.productId,
+            type: diff > 0 ? 'entrada' : 'ajuste',
+            quantity: Math.abs(diff),
+            previousStock: prevStock,
+            newStock: stockVal,
+            userId: user.uid
+          });
+          setLogs((l) => [newLog, ...l]);
+        }
 
-      setNewName('');
-      setNewPrice('');
-      setNewStock('');
-      setNewDesc('');
-      setImageFile(null);
-      setShowAddForm(false);
-      toast.success(`Producto "${nameVal}" registrado correctamente.`);
+        toast.success(`Producto "${nameVal}" actualizado correctamente.`);
+      } else {
+        const createdProduct = {
+          ...productPayload,
+          isActive: true,
+          createdAt: nowIso
+        };
+
+        const docRef = await addDoc(collection(db, 'products'), createdProduct);
+
+        const newLog = createInventoryLog({
+          productId: docRef.id,
+          type: 'entrada',
+          quantity: stockVal,
+          previousStock: 0,
+          newStock: stockVal,
+          userId: user.uid
+        });
+        setLogs((l) => [newLog, ...l]);
+        toast.success(`Producto "${nameVal}" registrado correctamente.`);
+      }
+
+      resetFormState();
+      setShowProductDialog(false);
     } catch (error) {
       console.error('Error:', error);
       toast.error(`Ocurrió un error al guardar el producto: ${error.message}`);
@@ -319,30 +456,38 @@ function AdminInventory() {
           <h1>Inventario</h1>
         </div>
 
-        <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
-          <DialogTrigger asChild>
-            <Button className="gap-2">
-              <PlusIcon className="size-4" />
-              Nuevo Producto
-            </Button>
-          </DialogTrigger>
+        <Button className="gap-2" onClick={openCreateDialog}>
+          <PlusIcon className="size-4" />
+          Nuevo Producto
+        </Button>
 
-          <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+        <Dialog
+          open={showProductDialog}
+          onOpenChange={(open) => {
+            setShowProductDialog(open);
+            if (!open) resetFormState();
+          }}
+        >
+          <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+              <DialogTitle>
+                {editingProduct ? `Editar Producto: ${editingProduct.name}` : 'Registrar Nuevo Producto'}
+              </DialogTitle>
               <DialogDescription>
-                Completa los datos del producto y sube su fotografía en formato PNG con subida firmada.
+                {editingProduct
+                  ? 'Actualiza los datos, etiquetas comerciales o selectores del paquete. Sube una imagen nueva solo si deseas reemplazar la actual.'
+                  : 'Completa los datos del producto, configura sus etiquetas y sube su fotografía en formato PNG con subida firmada.'}
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={handleAddProduct} className="grid gap-4 py-2">
+            <form onSubmit={handleSaveProduct} className="grid gap-4 py-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="grid gap-2 sm:col-span-2">
                   <Label htmlFor="prod-name">Nombre del Producto *</Label>
                   <Input
                     id="prod-name"
                     type="text"
-                    placeholder="Ej. Heno de Timothy Premium 1kg"
+                    placeholder="Ej. Paquete Conejo Feliz o Heno de Timothy 1kg"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     required
@@ -364,7 +509,7 @@ function AdminInventory() {
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="prod-stock">Stock Inicial *</Label>
+                  <Label htmlFor="prod-stock">Stock {editingProduct ? 'Actual' : 'Inicial'} *</Label>
                   <Input
                     id="prod-stock"
                     type="number"
@@ -402,8 +547,138 @@ function AdminInventory() {
                       <SelectItem value="snacks">Snacks y Roer</SelectItem>
                       <SelectItem value="higiene">Higiene y Salud</SelectItem>
                       <SelectItem value="accesorios">Accesorios</SelectItem>
+                      <SelectItem value="paquetes">Paquetes Especiales</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Etiquetas comerciales y configuración de Paquete */}
+                <div className="sm:col-span-2 rounded-xl border border-border bg-muted/30 p-4 grid gap-3">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Destacados, Envío y Paquetes
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Checkbox
+                        id="flag-isNew"
+                        checked={isNew}
+                        onCheckedChange={(checked) => setIsNew(Boolean(checked))}
+                      />
+                      <Label htmlFor="flag-isNew" className="cursor-pointer font-medium">
+                        Novedad (Nuevo lanzamiento)
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <Checkbox
+                        id="flag-isPromo"
+                        checked={isPromo}
+                        onCheckedChange={(checked) => setIsPromo(Boolean(checked))}
+                      />
+                      <Label htmlFor="flag-isPromo" className="cursor-pointer font-medium">
+                        Promoción / Oferta destacada
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <Checkbox
+                        id="flag-freeShipping"
+                        checked={freeShipping}
+                        onCheckedChange={(checked) => setFreeShipping(Boolean(checked))}
+                      />
+                      <Label htmlFor="flag-freeShipping" className="cursor-pointer font-medium">
+                        Envío Gratis incluido
+                      </Label>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <Checkbox
+                        id="flag-isBundle"
+                        checked={isBundle}
+                        onCheckedChange={(checked) => setIsBundle(Boolean(checked))}
+                      />
+                      <Label htmlFor="flag-isBundle" className="cursor-pointer font-medium">
+                        Paquete Configurable (con opciones)
+                      </Label>
+                    </div>
+                  </div>
+
+                  {/* Constructor dinámico de selectores de paquete */}
+                  {isBundle && (
+                    <div className="mt-2 pt-3 border-t border-border grid gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-foreground m-0">
+                            Opciones configurables del paquete
+                          </p>
+                          <p className="text-[11px] text-muted-foreground m-0">
+                            Define cada selector y escribe las opciones posibles separadas por coma.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={handleAddBundleGroup}
+                          className="gap-1"
+                        >
+                          <PlusIcon className="size-3" />
+                          Agregar selector
+                        </Button>
+                      </div>
+
+                      <div className="grid gap-3">
+                        {bundleGroups.map((group, index) => (
+                          <div
+                            key={index}
+                            className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-end rounded-lg border border-border bg-background p-3"
+                          >
+                            <div className="grid gap-1.5">
+                              <Label htmlFor={`bundle-label-${index}`} className="text-xs">
+                                Nombre del selector
+                              </Label>
+                              <Input
+                                id={`bundle-label-${index}`}
+                                type="text"
+                                placeholder="Ej. Complemento 1 kg"
+                                value={group.label}
+                                onChange={(e) =>
+                                  handleBundleGroupChange(index, 'label', e.target.value)
+                                }
+                              />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                              <Label htmlFor={`bundle-choices-${index}`} className="text-xs">
+                                Opciones (separadas por coma)
+                              </Label>
+                              <Input
+                                id={`bundle-choices-${index}`}
+                                type="text"
+                                placeholder="Heno de avena 1 kg, Conejina Clásica 1 kg"
+                                value={group.choicesText}
+                                onChange={(e) =>
+                                  handleBundleGroupChange(index, 'choicesText', e.target.value)
+                                }
+                              />
+                            </div>
+
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={bundleGroups.length <= 1}
+                              onClick={() => handleRemoveBundleGroup(index)}
+                              aria-label="Eliminar selector"
+                              className="text-destructive hover:text-destructive"
+                            >
+                              <Trash2Icon className="size-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid gap-2 sm:col-span-2">
@@ -413,7 +688,7 @@ function AdminInventory() {
                     value={newDesc}
                     onChange={(e) => setNewDesc(e.target.value)}
                     rows="3"
-                    placeholder="Escribe una descripción completa del producto..."
+                    placeholder="Escribe una descripción completa del producto o los elementos que incluye el paquete..."
                     required
                     className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   />
@@ -421,20 +696,26 @@ function AdminInventory() {
 
                 <div className="grid gap-2 sm:col-span-2">
                   <Label htmlFor="product-image-upload">
-                    Subir Foto del Producto (Archivo PNG transparente) *
+                    {editingProduct
+                      ? 'Reemplazar Foto del Producto (PNG opcional)'
+                      : 'Subir Foto del Producto (Archivo PNG transparente) *'}
                   </Label>
                   <input
                     id="product-image-upload"
                     type="file"
                     accept="image/png"
                     onChange={(e) => setImageFile(e.target.files[0] || null)}
-                    required
+                    required={!editingProduct}
                     className="native-file-input"
                   />
                   <label htmlFor="product-image-upload" className="custom-file-upload">
                     <UploadIcon className="size-5 text-primary" />
                     <span className="upload-text">
-                      {imageFile ? `Archivo: ${imageFile.name}` : 'Haz clic aquí para seleccionar imagen PNG'}
+                      {imageFile
+                        ? `Archivo nuevo: ${imageFile.name}`
+                        : editingProduct
+                          ? 'Conservando imagen actual (haz clic si deseas cambiarla)'
+                          : 'Haz clic aquí para seleccionar imagen PNG'}
                     </span>
                   </label>
                 </div>
@@ -445,12 +726,19 @@ function AdminInventory() {
                   type="button"
                   variant="outline"
                   disabled={isSubmittingForm}
-                  onClick={() => setShowAddForm(false)}
+                  onClick={() => {
+                    setShowProductDialog(false);
+                    resetFormState();
+                  }}
                 >
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={isSubmittingForm}>
-                  {isSubmittingForm ? 'Guardando...' : 'Guardar Producto'}
+                  {isSubmittingForm
+                    ? 'Guardando...'
+                    : editingProduct
+                      ? 'Guardar Cambios'
+                      : 'Guardar Producto'}
                 </Button>
               </DialogFooter>
             </form>
@@ -486,13 +774,51 @@ function AdminInventory() {
                   products.map((p) => (
                     <TableRow key={p.productId} className={p.stock < 5 ? 'bg-amber-50/50' : ''}>
                       <TableCell className="font-medium">
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-1.5">
                           <span className="text-foreground font-semibold">{p.name}</span>
-                          {p.stock < 5 && (
-                            <Badge variant="destructive" className="w-fit text-[10px] px-1.5 py-0">
-                              Stock bajo
-                            </Badge>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {p.stock < 5 && (
+                              <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
+                                Stock bajo
+                              </Badge>
+                            )}
+                            {p.isNew && (
+                              <Badge
+                                variant="default"
+                                className="bg-purple-600 text-white text-[10px] px-1.5 py-0 gap-1"
+                              >
+                                <SparklesIcon className="size-2.5" />
+                                Novedad
+                              </Badge>
+                            )}
+                            {p.isPromo && (
+                              <Badge
+                                variant="secondary"
+                                className="bg-amber-500/15 text-amber-800 border-amber-300 text-[10px] px-1.5 py-0 gap-1"
+                              >
+                                <TagIcon className="size-2.5" />
+                                Promoción
+                              </Badge>
+                            )}
+                            {p.freeShipping && (
+                              <Badge
+                                variant="secondary"
+                                className="bg-emerald-500/15 text-emerald-800 border-emerald-300 text-[10px] px-1.5 py-0 gap-1"
+                              >
+                                <TruckIcon className="size-2.5" />
+                                Envío Gratis
+                              </Badge>
+                            )}
+                            {p.isBundle && (
+                              <Badge
+                                variant="outline"
+                                className="border-primary/40 text-primary text-[10px] px-1.5 py-0 gap-1"
+                              >
+                                <PackageIcon className="size-2.5" />
+                                Paquete ({Array.isArray(p.bundleOptions) ? p.bundleOptions.length : 0} opc.)
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell className="capitalize">{p.petType}</TableCell>
@@ -533,7 +859,17 @@ function AdminInventory() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => openEditDialog(p)}
+                          >
+                            <PencilIcon className="size-3.5" />
+                            Editar
+                          </Button>
+
                           <Button
                             type="button"
                             variant="outline"

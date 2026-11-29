@@ -274,33 +274,69 @@ function AdminOrders() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {order.cart.map((item, idx) => (
-                              <TableRow key={item.productId || idx}>
-                                <TableCell>
-                                  <div className="flex items-center gap-3">
-                                    {item.imageUrl && (
-                                      <img
-                                        src={item.imageUrl}
-                                        alt={item.name}
-                                        className="product-row-thumb"
-                                      />
-                                    )}
-                                    <span className="font-semibold text-foreground">
-                                      {item.name}
-                                    </span>
-                                  </div>
-                                </TableCell>
-                                <TableCell className="font-mono text-muted-foreground">
-                                  ${Number(item.price || 0).toFixed(2)} MXN
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  <Badge variant="secondary">{item.quantity}</Badge>
-                                </TableCell>
-                                <TableCell className="text-right font-mono font-semibold">
-                                  ${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)} MXN
-                                </TableCell>
-                              </TableRow>
-                            ))}
+                            {order.cart.map((item, idx) => {
+                              const hasOptions =
+                                item.selectedOptions &&
+                                typeof item.selectedOptions === 'object' &&
+                                Object.keys(item.selectedOptions).length > 0;
+                              return (
+                                <TableRow key={item.cartItemId || `${item.productId || idx}_${idx}`}>
+                                  <TableCell>
+                                    <div className="flex items-start gap-3">
+                                      {item.imageUrl && (
+                                        <img
+                                          src={item.imageUrl}
+                                          alt={item.name}
+                                          className="product-row-thumb"
+                                        />
+                                      )}
+                                      <div className="flex flex-col gap-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="font-semibold text-foreground">
+                                            {item.name}
+                                          </span>
+                                          {item.freeShipping && (
+                                            <Badge
+                                              variant="secondary"
+                                              className="bg-emerald-500/15 text-emerald-800 border-emerald-300 text-[10px] px-1.5 py-0"
+                                            >
+                                              Envío Gratis
+                                            </Badge>
+                                          )}
+                                        </div>
+                                        {hasOptions && (
+                                          <div className="flex flex-wrap gap-1.5 mt-0.5">
+                                            {Object.entries(item.selectedOptions).map(
+                                              ([optLabel, optValue]) => (
+                                                <Badge
+                                                  key={optLabel}
+                                                  variant="outline"
+                                                  className="text-[11px] font-normal bg-muted/40"
+                                                >
+                                                  <span className="font-semibold text-foreground">
+                                                    {optLabel}:
+                                                  </span>{' '}
+                                                  {optValue}
+                                                </Badge>
+                                              )
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="font-mono text-muted-foreground">
+                                    ${Number(item.price || 0).toFixed(2)} MXN
+                                  </TableCell>
+                                  <TableCell className="text-center">
+                                    <Badge variant="secondary">{item.quantity}</Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right font-mono font-semibold">
+                                    ${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)} MXN
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
                           </TableBody>
                         </Table>
                       </div>

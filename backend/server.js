@@ -107,7 +107,8 @@ const checkoutSchema = z.object({
   items: z.array(z.object({
     productId: z.string().min(1).max(128),
     name: z.string().max(300).optional(),
-    quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY)
+    quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
+    selectedOptions: z.record(z.string().min(1).max(80), z.string().min(1).max(120)).nullable().optional()
   })).min(1, 'El carrito está vacío').max(50)
 });
 
@@ -173,17 +174,42 @@ app.post('/api/checkout', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Datos de carrito inválidos', details: parseResult.error.issues });
     }
 
-    // Agrupar productos repetidos para validar el stock sobre la cantidad total
-    const quantities = new Map();
+    // Agrupar cantidades totales por productId para validar el stock total disponible,
+    // y agrupar líneas por (productId + selectedOptions ordenadas) para preservar cada configuración de paquete.
+    const totalQuantitiesByProduct = new Map();
+    const groupedLines = new Map();
+
     for (const item of parseResult.data.items) {
-      quantities.set(item.productId, (quantities.get(item.productId) || 0) + item.quantity);
+      const nextProductTotal = (totalQuantitiesByProduct.get(item.productId) || 0) + item.quantity;
+      if (nextProductTotal > MAX_ITEM_QUANTITY) {
+        return res.status(400).json({
+          error: `Se excedió el límite máximo de ${MAX_ITEM_QUANTITY} unidades por producto.`
+        });
+      }
+      totalQuantitiesByProduct.set(item.productId, nextProductTotal);
+
+      const rawOpts = item.selectedOptions && typeof item.selectedOptions === 'object'
+        ? item.selectedOptions
+        : null;
+      const sortedOptsKey = rawOpts && Object.keys(rawOpts).length > 0
+        ? Object.keys(rawOpts).sort().map((k) => `${k.trim()}:${String(rawOpts[k]).trim()}`).join('|')
+        : '';
+      const lineKey = `${item.productId}__${sortedOptsKey}`;
+
+      if (groupedLines.has(lineKey)) {
+        groupedLines.get(lineKey).quantity += item.quantity;
+      } else {
+        groupedLines.set(lineKey, {
+          productId: item.productId,
+          quantity: item.quantity,
+          selectedOptions: rawOpts
+        });
+      }
     }
 
-    // VALIDACIÓN DE PRECIO, ESTADO Y STOCK CONTRA FIRESTORE
-    const formattedItems = [];
-    const cart = [];
-    let total = 0;
-    for (const [productId, quantity] of quantities) {
+    // Consultar cada producto único en Firestore y validar existencia, estado y stock total
+    const productsMap = new Map();
+    for (const [productId, totalQuantity] of totalQuantitiesByProduct) {
       const productSnap = await db.collection('products').doc(productId).get();
 
       if (!productSnap.exists) {
@@ -194,7 +220,7 @@ app.post('/api/checkout', requireAuth, async (req, res) => {
       if (productData.isActive !== true) {
         return res.status(400).json({ error: `Producto no disponible: ${productData.name}` });
       }
-      if (!Number.isFinite(Number(productData.stock)) || Number(productData.stock) < quantity) {
+      if (!Number.isFinite(Number(productData.stock)) || Number(productData.stock) < totalQuantity) {
         return res.status(400).json({ error: `Stock insuficiente para: ${productData.name}` });
       }
 
@@ -203,10 +229,71 @@ app.post('/api/checkout', requireAuth, async (req, res) => {
         return res.status(400).json({ error: `Precio inválido para: ${productData.name}` });
       }
 
+      productsMap.set(productId, { productData, realPrice });
+    }
+
+    // VALIDACIÓN DE LÍNEAS Y OPCIONES DE PAQUETES CONFIGURABLES (isBundle)
+    const formattedItems = [];
+    const cart = [];
+    let total = 0;
+
+    for (const line of groupedLines.values()) {
+      const { productId, quantity, selectedOptions } = line;
+      const { productData, realPrice } = productsMap.get(productId);
+
+      let validatedOptions = null;
+      if (productData.isBundle === true) {
+        const bundleOptions = Array.isArray(productData.bundleOptions) ? productData.bundleOptions : [];
+        if (bundleOptions.length > 0) {
+          if (!selectedOptions || typeof selectedOptions !== 'object') {
+            return res.status(400).json({
+              error: `Debes elegir las opciones del paquete: ${productData.name}`
+            });
+          }
+
+          validatedOptions = {};
+          for (const group of bundleOptions) {
+            const label = typeof group?.label === 'string' ? group.label.trim() : '';
+            const choices = Array.isArray(group?.choices)
+              ? group.choices.map((c) => String(c).trim()).filter(Boolean)
+              : [];
+            if (!label || choices.length === 0) continue;
+
+            const chosen = typeof selectedOptions[label] === 'string'
+              ? selectedOptions[label].trim()
+              : '';
+            if (!chosen) {
+              return res.status(400).json({
+                error: `Falta seleccionar "${label}" en el paquete: ${productData.name}`
+              });
+            }
+            if (!choices.includes(chosen)) {
+              return res.status(400).json({
+                error: `La opción "${chosen}" no es válida para "${label}" en: ${productData.name}`
+              });
+            }
+            validatedOptions[label] = chosen;
+          }
+
+          const extraKeys = Object.keys(selectedOptions).filter(
+            (key) => !Object.prototype.hasOwnProperty.call(validatedOptions, key.trim())
+          );
+          if (extraKeys.length > 0) {
+            return res.status(400).json({
+              error: `Opciones no válidas enviadas para el paquete: ${productData.name}`
+            });
+          }
+        }
+      }
+
+      const optionsLabel = validatedOptions && Object.keys(validatedOptions).length > 0
+        ? ` (${Object.entries(validatedOptions).map(([k, v]) => `${k}: ${v}`).join(', ')})`
+        : '';
+
       total += realPrice * quantity;
       formattedItems.push({
         id: productId,
-        title: productData.name,
+        title: `${productData.name}${optionsLabel}`,
         quantity,
         unit_price: realPrice,
         currency_id: 'MXN'
@@ -218,7 +305,9 @@ app.post('/api/checkout', requireAuth, async (req, res) => {
         quantity,
         imageUrl: productData.imageUrl || '',
         category: productData.category || '',
-        petType: productData.petType || ''
+        petType: productData.petType || '',
+        freeShipping: Boolean(productData.freeShipping),
+        selectedOptions: validatedOptions
       });
     }
 
@@ -332,13 +421,20 @@ const settleApprovedPayment = async (orderId, payment) => {
       return 'amount_mismatch';
     }
 
+    // Agrupar cantidades por productId por si la orden incluye varias líneas del mismo paquete con distintas opciones
+    const qtyByProduct = new Map();
+    for (const item of order.cart) {
+      qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) || 0) + Number(item.quantity || 0));
+    }
+
     // Todas las lecturas antes de las escrituras
-    const productRefs = order.cart.map(item => db.collection('products').doc(item.productId));
-    const productSnaps = await Promise.all(productRefs.map(ref => tx.get(ref)));
+    const productEntries = Array.from(qtyByProduct.entries());
+    const productRefs = productEntries.map(([pid]) => db.collection('products').doc(pid));
+    const productSnaps = await Promise.all(productRefs.map((ref) => tx.get(ref)));
 
     let stockIssue = false;
     productSnaps.forEach((snap, index) => {
-      const quantity = order.cart[index].quantity;
+      const quantity = productEntries[index][1];
       const currentStock = snap.exists ? Number(snap.data().stock) || 0 : 0;
       if (currentStock < quantity) stockIssue = true;
       if (snap.exists) {
