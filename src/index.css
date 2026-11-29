@@ -25,6 +25,15 @@
   --code-bg: #f4f4f5;
   --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 
+  /* Tokens de transición y micro-interacciones MR. RABBIT */
+  --ease-pill: ease-in-out;
+  --duration-pill: 150ms;
+  --transition-pill: 150ms ease-in-out;
+  --ease-nav: cubic-bezier(0.8, 0.05, 0.2, 0.95);
+  --duration-nav: 350ms;
+  --transition-nav: 350ms cubic-bezier(0.8, 0.05, 0.2, 0.95);
+  --transition-fade-up: 400ms ease-out;
+
   --sans: 'Outfit', system-ui, -apple-system, sans-serif;
   --heading: 'Outfit', system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
@@ -146,9 +155,29 @@
     margin-bottom: 0;
   }
 
-  /* Transiciones interactivas globales */
-  a, button, input, select, textarea {
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Tokens de transición globales: 150ms ease-in-out para botones cápsula e inputs */
+  button,
+  input,
+  select,
+  textarea,
+  [data-slot="button"] {
+    transition:
+      background-color var(--transition-pill),
+      border-color var(--transition-pill),
+      color var(--transition-pill),
+      box-shadow var(--transition-pill),
+      transform var(--transition-pill),
+      opacity var(--transition-pill);
+  }
+
+  a {
+    transition:
+      color var(--transition-pill),
+      background-color var(--transition-pill),
+      border-color var(--transition-pill),
+      box-shadow var(--transition-pill),
+      transform 200ms ease-out,
+      opacity var(--transition-pill);
   }
 
   .btn-primary:hover, .btn-secondary:hover {
@@ -156,7 +185,71 @@
   }
 
   .btn-primary:active, .btn-secondary:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
+  }
+}
+
+/* Utilidades de transición semánticas */
+.transition-pill {
+  transition: all var(--transition-pill);
+}
+
+.transition-nav {
+  transition:
+    opacity var(--transition-nav),
+    transform var(--transition-nav),
+    visibility var(--transition-nav),
+    background-color var(--transition-pill),
+    color var(--transition-pill);
+}
+
+/* Animación fade-up discreta (opacity 0 -> 1 y translateY(12px -> 0) en 400ms ease-out) */
+[data-fade-up] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--transition-fade-up),
+    transform var(--transition-fade-up);
+  will-change: opacity, transform;
+}
+
+[data-fade-up].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Animación bounce de 1 solo ciclo para el contador del carrito */
+@keyframes mr-cart-bounce-once {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-35%) scale(1.16);
+  }
+  65% {
+    transform: translateY(8%) scale(0.96);
+  }
+}
+
+.animate-cart-bounce-once {
+  animation: mr-cart-bounce-once 550ms cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+
+/* Respeto estricto a prefers-reduced-motion: reduce */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-fade-up] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 

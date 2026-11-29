@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import {
   SearchIcon,
   SparklesIcon,
@@ -339,18 +339,31 @@ function Catalog() {
       setLoading(true);
       try {
         const productsColRef = collection(db, 'products');
-        const q = query(productsColRef, where('isActive', '==', true));
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(productsColRef);
 
         const productsList = [];
         querySnapshot.forEach((docSnapshot) => {
-          productsList.push({
-            productId: docSnapshot.id,
-            ...docSnapshot.data()
-          });
+          const data = docSnapshot.data();
+          if (data.isActive !== false) {
+            productsList.push({
+              productId: docSnapshot.id,
+              ...data,
+              isActive: data.isActive ?? true
+            });
+          }
         });
 
-        // Los productos de ejemplo solo se usan en desarrollo; en producción nunca aparecen.
+        // Ordenar en cliente sin excluir documentos que no tengan createdAt
+        productsList.sort((a, b) => {
+          const dateA = a.createdAt || a.updatedAt || '';
+          const dateB = b.createdAt || b.updatedAt || '';
+          if (dateA && dateB) return String(dateB).localeCompare(String(dateA));
+          if (dateB) return 1;
+          if (dateA) return -1;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+
+        // Los productos de ejemplo solo se usan en desarrollo si Firestore aún está vacío.
         if (productsList.length === 0 && import.meta.env.DEV) {
           setProducts(MOCK_PRODUCTS);
         } else {

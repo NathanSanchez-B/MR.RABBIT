@@ -50,8 +50,8 @@ function ProductDetail() {
 
         if (docSnap.exists()) {
           const data = docSnap.data();
-          // Productos pausados (o sin isActive explícito) se tratan como inexistentes.
-          setProduct(data.isActive === true ? { productId: docSnap.id, ...data } : null);
+          // Productos pausados explícitamente (isActive === false) se tratan como inexistentes.
+          setProduct(data.isActive !== false ? { productId: docSnap.id, ...data, isActive: data.isActive ?? true } : null);
         } else {
           setProduct(findDevFallback());
         }

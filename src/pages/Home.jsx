@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import {
   SparklesIcon,
   TruckIcon,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { db } from '../services/firebase';
 import { useCart } from '../hooks/useCart';
+import { useFadeUp } from '../hooks/useFadeUp';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MOCK_PRODUCTS } from './Catalog';
@@ -159,20 +160,37 @@ const EXPLORE_CATEGORIES = [
 ];
 
 function Home() {
-  const { addToCart } = useCart();
+  const { addToCart, recentlyAddedMap } = useCart();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  useFadeUp(loading);
 
   useEffect(() => {
     let cancelled = false;
     const fetchActiveProducts = async () => {
       try {
-        const q = query(collection(db, 'products'), where('isActive', '==', true));
-        const snap = await getDocs(q);
+        const snap = await getDocs(collection(db, 'products'));
         if (cancelled) return;
         const list = [];
         snap.forEach((docSnap) => {
-          list.push({ productId: docSnap.id, ...docSnap.data() });
+          const data = docSnap.data();
+          if (data.isActive !== false) {
+            list.push({
+              productId: docSnap.id,
+              ...data,
+              isActive: data.isActive ?? true
+            });
+          }
+        });
+        // Ordenar en cliente sin excluir documentos que no tengan createdAt
+        list.sort((a, b) => {
+          const dateA = a.createdAt || a.updatedAt || '';
+          const dateB = b.createdAt || b.updatedAt || '';
+          if (dateA && dateB) return String(dateB).localeCompare(String(dateA));
+          if (dateB) return 1;
+          if (dateA) return -1;
+          return String(a.name || '').localeCompare(String(b.name || ''));
         });
         if (list.length === 0 && import.meta.env.DEV) {
           setProducts(MOCK_PRODUCTS);
@@ -248,7 +266,7 @@ function Home() {
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white px-7 text-sm font-extrabold uppercase tracking-wider gap-2 shadow-sm"
+                  className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white px-7 text-sm font-extrabold uppercase tracking-wider gap-2 shadow-sm"
                 >
                   <Link to="/catalogo" className="no-underline">
                     Explorar Catálogo
@@ -260,7 +278,7 @@ function Home() {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="rounded-full px-7 text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white/95 text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981]"
+                  className="rounded-full px-7 text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white/95 text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.97]"
                 >
                   <a href="#paquetes" className="no-underline">
                     <TruckIcon className="size-4 text-[#10b981] mr-1.5" />
@@ -356,14 +374,14 @@ function Home() {
                   <div className="col-span-12 sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-3.5">
                     <Link
                       to="/catalogo?categoria=alimento-conejos"
-                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
+                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
                     >
                       <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-2">
                         <img
                           src={henoAvenaImg}
                           alt="Heno de Avena MR. RABBIT 1 kg"
                           loading="eager"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                         <span className="absolute top-2.5 left-2.5 rounded-full bg-[#10b981] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-2xs">
                           CORTE FRESCO
@@ -381,14 +399,14 @@ function Home() {
 
                     <Link
                       to="/catalogo?categoria=snacks"
-                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
+                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
                     >
                       <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-2">
                         <img
                           src={tuboParaRoerImg}
                           alt="Tubo Mix de Hierbas MR. RABBIT"
                           loading="eager"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                         <span className="absolute top-2.5 left-2.5 rounded-full bg-[#8e22bb] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-2xs">
                           100% BOTÁNICO
@@ -414,7 +432,7 @@ function Home() {
       {/* =====================================================================
           SECCIÓN 2 — NOVEDADES EN TIENDA (BENTO CARDS rounded-[28px] + p-3 bg-white)
           ===================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section data-fade-up className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
@@ -433,7 +451,7 @@ function Home() {
             asChild
             variant="outline"
             size="sm"
-            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
+            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
           >
             <Link to="/catalogo" className="no-underline">
               Ver catálogo completo
@@ -459,92 +477,108 @@ function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {newArrivals.map((product) => (
-              <article
-                key={product.productId}
-                className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8e22bb]/50 hover:shadow-md"
-              >
-                <div>
-                  <Link
-                    to={`/producto/${product.productId}`}
-                    className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
-                  >
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                      <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
-                        NUEVO
-                      </Badge>
-                      {product.freeShipping && (
-                        <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
-                          ENVÍO GRATIS
-                        </Badge>
-                      )}
-                    </div>
-                  </Link>
-
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
-                    <span className="text-[#8e22bb]">{product.category}</span>
-                    <span>{product.petType}</span>
-                  </div>
-
-                  <h3 className="text-sm sm:text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+            {newArrivals.map((product) => {
+              const isJustAdded = Boolean(recentlyAddedMap?.[product.productId]);
+              return (
+                <article
+                  key={product.productId}
+                  className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
+                >
+                  <div>
                     <Link
                       to={`/producto/${product.productId}`}
-                      className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
+                      className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                     >
-                      {product.name}
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
+                          NUEVO
+                        </Badge>
+                        {product.freeShipping && (
+                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
+                            ENVÍO GRATIS
+                          </Badge>
+                        )}
+                      </div>
                     </Link>
-                  </h3>
 
-                  <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
-                    {product.description}
-                  </p>
-                </div>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
+                      <span className="text-[#8e22bb]">{product.category}</span>
+                      <span>{product.petType}</span>
+                    </div>
 
-                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                      Precio
-                    </span>
-                    <span className="text-base font-black text-[#1e082b]">
-                      ${Number(product.price || 0).toFixed(2)}{' '}
-                      <span className="text-[11px] font-normal text-zinc-500">MXN</span>
-                    </span>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+                      <Link
+                        to={`/producto/${product.productId}`}
+                        className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
+                      >
+                        {product.name}
+                      </Link>
+                    </h3>
+
+                    <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
+                      {product.description}
+                    </p>
                   </div>
 
-                  {product.isBundle ? (
-                    <Button
-                      asChild
-                      size="sm"
-                      className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-4"
-                    >
-                      <Link to={`/producto/${product.productId}`} className="no-underline">
-                        Configurar
-                      </Link>
-                    </Button>
-                  ) : product.stock > 0 ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => addToCart(product, 1)}
-                      className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs gap-1.5 px-4"
-                    >
-                      <ShoppingBagIcon className="size-3.5" />
-                      Agregar
-                    </Button>
-                  ) : (
-                    <Badge variant="outline" className="rounded-full text-zinc-400">
-                      Agotado
-                    </Badge>
-                  )}
-                </div>
-              </article>
-            ))}
+                  <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+                        Precio
+                      </span>
+                      <span className="text-base font-black text-[#1e082b]">
+                        ${Number(product.price || 0).toFixed(2)}{' '}
+                        <span className="text-[11px] font-normal text-zinc-500">MXN</span>
+                      </span>
+                    </div>
+
+                    {product.isBundle ? (
+                      <Button
+                        asChild
+                        size="sm"
+                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold text-xs px-4"
+                      >
+                        <Link to={`/producto/${product.productId}`} className="no-underline">
+                          Configurar
+                        </Link>
+                      </Button>
+                    ) : product.stock > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => addToCart(product, 1)}
+                        className={`rounded-full font-bold text-xs gap-1.5 px-4 active:scale-[0.97] transition-pill ${
+                          isJustAdded
+                            ? 'bg-[#10b981] hover:bg-[#10b981] text-white'
+                            : 'bg-[#8e22bb] hover:bg-[#771b9e] text-white'
+                        }`}
+                      >
+                        {isJustAdded ? (
+                          <>
+                            <CheckCircle2Icon className="size-3.5" />
+                            ¡Agregado!
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBagIcon className="size-3.5" />
+                            Agregar
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <Badge variant="outline" className="rounded-full text-zinc-400">
+                        Agotado
+                      </Badge>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
@@ -554,6 +588,7 @@ function Home() {
           ===================================================================== */}
       <section
         id="comparativa-conejinas"
+        data-fade-up
         className="border-y border-zinc-200/90 bg-white py-14 lg:py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -577,7 +612,7 @@ function Home() {
               asChild
               variant="outline"
               size="sm"
-              className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
+              className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
             >
               <Link to="/catalogo?categoria=alimento-conejos" className="no-underline">
                 Ver línea Conejina
@@ -591,7 +626,7 @@ function Home() {
             {CONEJINA_FORMULAS.map((formula) => (
               <article
                 key={formula.id}
-                className={`group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${formula.borderHoverClass}`}
+                className={`group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${formula.borderHoverClass}`}
               >
                 <div>
                   <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-4">
@@ -599,7 +634,7 @@ function Home() {
                       src={formula.image}
                       alt={formula.name}
                       loading="lazy"
-                      className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                       <span
@@ -655,7 +690,7 @@ function Home() {
                 <Button
                   asChild
                   variant="outline"
-                  className="w-full rounded-full border-zinc-300 bg-white font-bold text-xs text-[#1e082b] hover:border-[#8e22bb] hover:bg-purple-50 hover:text-[#8e22bb]"
+                  className="w-full rounded-full border-zinc-300 bg-white font-bold text-xs text-[#1e082b] hover:border-[#8e22bb] hover:bg-purple-50 hover:text-[#8e22bb] active:scale-[0.97]"
                 >
                   <Link to="/catalogo?categoria=alimento-conejos" className="no-underline">
                     Ver {formula.name} en Catálogo
@@ -669,6 +704,7 @@ function Home() {
           {/* Sub-bloque: Paquetes Configurables con Envío Gratis (#paquetes) */}
           <div
             id="paquetes"
+            data-fade-up
             className="scroll-mt-20 rounded-[28px] border border-purple-200/80 bg-[#faf7fc] p-6 sm:p-8"
           >
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 mb-6 border-b border-purple-200/60">
@@ -690,7 +726,7 @@ function Home() {
                 asChild
                 variant="outline"
                 size="sm"
-                className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit shrink-0 px-5"
+                className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit shrink-0 px-5"
               >
                 <Link to="/catalogo?categoria=paquetes" className="no-underline">
                   Ver todos los paquetes
@@ -704,7 +740,7 @@ function Home() {
                 {firestoreBundles.slice(0, 3).map((bundle) => (
                   <article
                     key={bundle.productId}
-                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8e22bb]/50 hover:shadow-md"
+                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
                   >
                     <div>
                       <Link
@@ -715,7 +751,7 @@ function Home() {
                           src={bundle.imageUrl || conejinaEspecialImg}
                           alt={bundle.name}
                           loading="lazy"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
                           <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
@@ -776,7 +812,7 @@ function Home() {
                       <Button
                         asChild
                         size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold px-5"
+                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold px-5"
                       >
                         <Link to={`/producto/${bundle.productId}`} className="no-underline">
                           Configurar Paquete
@@ -791,7 +827,7 @@ function Home() {
                 {REFERENCE_BUNDLES.map((pkg) => (
                   <article
                     key={pkg.id}
-                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8e22bb]/50 hover:shadow-md"
+                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
                   >
                     <div>
                       <Link
@@ -802,7 +838,7 @@ function Home() {
                           src={pkg.image}
                           alt={pkg.name}
                           loading="lazy"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
                           <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
@@ -852,7 +888,7 @@ function Home() {
                       <Button
                         asChild
                         size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold px-5"
+                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold px-5"
                       >
                         <Link to="/catalogo?categoria=paquetes" className="no-underline">
                           Elegir Opciones
@@ -870,7 +906,7 @@ function Home() {
       {/* =====================================================================
           SECCIÓN 4 — PROMOCIONES (TARJETAS COMERCIALES rounded-[28px] + OBJECT-CONTAIN)
           ===================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section data-fade-up className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
@@ -889,7 +925,7 @@ function Home() {
             asChild
             variant="outline"
             size="sm"
-            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
+            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
           >
             <Link to="/catalogo?promociones=1" className="no-underline">
               Ver promociones en catálogo
@@ -900,89 +936,103 @@ function Home() {
 
         {promoProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {promoProducts.slice(0, 3).map((product) => (
-              <article
-                key={product.productId}
-                className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8e22bb]/50 hover:shadow-md"
-              >
-                <div>
-                  <Link
-                    to={`/producto/${product.productId}`}
-                    className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
-                  >
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                      <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
-                        PROMOCIÓN
-                      </Badge>
-                      {product.freeShipping && (
-                        <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
-                          ENVÍO GRATIS
-                        </Badge>
-                      )}
-                    </div>
-                  </Link>
-
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
-                    <span className="text-[#8e22bb]">{product.category}</span>
-                    <span>{product.petType}</span>
-                  </div>
-
-                  <h3 className="text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+            {promoProducts.slice(0, 3).map((product) => {
+              const isJustAdded = Boolean(recentlyAddedMap?.[product.productId]);
+              return (
+                <article
+                  key={product.productId}
+                  className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
+                >
+                  <div>
                     <Link
                       to={`/producto/${product.productId}`}
-                      className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
+                      className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                     >
-                      {product.name}
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
+                          PROMOCIÓN
+                        </Badge>
+                        {product.freeShipping && (
+                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
+                            ENVÍO GRATIS
+                          </Badge>
+                        )}
+                      </div>
                     </Link>
-                  </h3>
 
-                  <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
-                    {product.description}
-                  </p>
-                </div>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
+                      <span className="text-[#8e22bb]">{product.category}</span>
+                      <span>{product.petType}</span>
+                    </div>
 
-                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                      Precio promo
-                    </span>
-                    <span className="text-lg font-black text-[#1e082b]">
-                      ${Number(product.price || 0).toFixed(2)}{' '}
-                      <span className="text-xs font-normal text-zinc-500">MXN</span>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {!product.isBundle && product.stock > 0 && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="rounded-full border-zinc-300 bg-white font-bold text-xs text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb]"
-                        onClick={() => addToCart(product, 1)}
+                    <h3 className="text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+                      <Link
+                        to={`/producto/${product.productId}`}
+                        className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
                       >
-                        Agregar
-                      </Button>
-                    )}
-                    <Button
-                      asChild
-                      size="sm"
-                      className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-4"
-                    >
-                      <Link to={`/producto/${product.productId}`} className="no-underline">
-                        Ver detalle
+                        {product.name}
                       </Link>
-                    </Button>
+                    </h3>
+
+                    <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
+                      {product.description}
+                    </p>
                   </div>
-                </div>
-              </article>
-            ))}
+
+                  <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+                        Precio promo
+                      </span>
+                      <span className="text-lg font-black text-[#1e082b]">
+                        ${Number(product.price || 0).toFixed(2)}{' '}
+                        <span className="text-xs font-normal text-zinc-500">MXN</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {!product.isBundle && product.stock > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isJustAdded ? 'default' : 'outline'}
+                          className={`rounded-full font-bold text-xs active:scale-[0.97] transition-pill ${
+                            isJustAdded
+                              ? 'bg-[#10b981] hover:bg-[#10b981] border-[#10b981] text-white'
+                              : 'border-zinc-300 bg-white text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb]'
+                          }`}
+                          onClick={() => addToCart(product, 1)}
+                        >
+                          {isJustAdded ? (
+                            <>
+                              <CheckCircle2Icon className="size-3.5" />
+                              ¡Agregado!
+                            </>
+                          ) : (
+                            'Agregar'
+                          )}
+                        </Button>
+                      )}
+                      <Button
+                        asChild
+                        size="sm"
+                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold text-xs px-4"
+                      >
+                        <Link to={`/producto/${product.productId}`} className="no-underline">
+                          Ver detalle
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="rounded-[28px] border border-zinc-200/90 bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -998,7 +1048,7 @@ function Home() {
             </div>
             <Button
               asChild
-              className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold shrink-0 px-6"
+              className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold shrink-0 px-6"
             >
               <Link to="/catalogo?categoria=paquetes" className="no-underline">
                 Explorar Paquetes con Envío Gratis
@@ -1011,7 +1061,7 @@ function Home() {
       {/* =====================================================================
           SECCIÓN 5 — EXPLORAR POR CATEGORÍA (rounded-[28px] + OBJECT-CONTAIN P-3 BG-WHITE)
           ===================================================================== */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-2 sm:px-6 lg:px-8">
+      <section data-fade-up className="mx-auto max-w-7xl px-4 pb-20 pt-2 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
@@ -1037,7 +1087,7 @@ function Home() {
             <Link
               key={cat.slug}
               to={`/catalogo?categoria=${cat.slug}`}
-              className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-3.5 shadow-2xs no-underline transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8e22bb]/50 hover:shadow-md"
+              className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-3.5 shadow-2xs no-underline transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
             >
               <div>
                 <div className="aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5">
@@ -1045,7 +1095,7 @@ function Home() {
                     src={cat.image}
                     alt={cat.title}
                     loading="lazy"
-                    className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                    className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
                 <h3 className="text-sm sm:text-base font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] mb-1">

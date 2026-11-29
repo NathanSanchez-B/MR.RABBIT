@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useRef, useCallback } from 'react';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const CartContext = createContext();
@@ -57,27 +57,68 @@ export function CartProvider({ children }) {
     return [];
   });
 
-  // Guardar el carrito en localStorage cada vez que cambia
+  // Micro-interacciones: confirmación verde 1.2s por producto, bounce del contador y drawer lateral
+  const [recentlyAddedMap, setRecentlyAddedMap] = useState({});
+  const [isCartBouncing, setIsCartBouncing] = useState(false);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const productTimersRef = useRef({});
+  const bounceTimerRef = useRef(null);
+
   useEffect(() => {
     localStorage.setItem('mr_rabbit_cart', JSON.stringify(cartItems));
   }, [cartItems]);
+
+  useEffect(() => {
+    const timersMap = productTimersRef.current;
+    return () => {
+      Object.values(timersMap).forEach((timerId) => clearTimeout(timerId));
+      if (bounceTimerRef.current) clearTimeout(bounceTimerRef.current);
+    };
+  }, []);
+
+  const triggerAddedFeedback = useCallback((resolvedProductId) => {
+    if (resolvedProductId) {
+      setRecentlyAddedMap((prev) => ({ ...prev, [resolvedProductId]: true }));
+      if (productTimersRef.current[resolvedProductId]) {
+        clearTimeout(productTimersRef.current[resolvedProductId]);
+      }
+      productTimersRef.current[resolvedProductId] = setTimeout(() => {
+        setRecentlyAddedMap((prev) => {
+          const next = { ...prev };
+          delete next[resolvedProductId];
+          return next;
+        });
+      }, 1200);
+    }
+
+    setIsCartBouncing(false);
+    if (bounceTimerRef.current) {
+      clearTimeout(bounceTimerRef.current);
+    }
+    // Pequeño tick para reiniciar el ciclo de animación si el usuario hace clic rápido
+    requestAnimationFrame(() => {
+      setIsCartBouncing(true);
+      bounceTimerRef.current = setTimeout(() => {
+        setIsCartBouncing(false);
+      }, 650);
+    });
+  }, []);
 
   const addToCart = (product, quantity = 1, optionsArg = null) => {
     const resolvedProductId = product.productId || product.id;
     const normalizedOptions = normalizeSelectedOptions(optionsArg || product.selectedOptions);
     const targetCartItemId = buildCartItemId(resolvedProductId, normalizedOptions);
 
+    const totalForProduct = cartItems
+      .filter((item) => item.productId === resolvedProductId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    if (product.stock !== undefined && totalForProduct + quantity > product.stock) {
+      alert(`Lo sentimos, no hay suficiente stock disponible. Stock máximo: ${product.stock}`);
+      return false;
+    }
+
     setCartItems((prevItems) => {
-      // Cantidad total acumulada de este productId en todo el carrito (incluyendo otras combinaciones del mismo paquete)
-      const totalForProduct = prevItems
-        .filter((item) => item.productId === resolvedProductId)
-        .reduce((sum, item) => sum + item.quantity, 0);
-
-      if (product.stock !== undefined && totalForProduct + quantity > product.stock) {
-        alert(`Lo sentimos, no hay suficiente stock disponible. Stock máximo: ${product.stock}`);
-        return prevItems;
-      }
-
       const existingItem = prevItems.find(
         (item) => (item.cartItemId || item.productId) === targetCartItemId
       );
@@ -115,6 +156,9 @@ export function CartProvider({ children }) {
         }
       ];
     });
+
+    triggerAddedFeedback(resolvedProductId);
+    return true;
   };
 
   const removeFromCart = (targetId) => {
@@ -171,6 +215,10 @@ export function CartProvider({ children }) {
     setCartItems([]);
   };
 
+  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
+  const toggleCartDrawer = useCallback(() => setIsCartDrawerOpen((v) => !v), []);
+
   // Cálculos globales
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const cartTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -182,7 +230,13 @@ export function CartProvider({ children }) {
     updateQuantity,
     clearCart,
     cartCount,
-    cartTotal
+    cartTotal,
+    recentlyAddedMap,
+    isCartBouncing,
+    isCartDrawerOpen,
+    openCartDrawer,
+    closeCartDrawer,
+    toggleCartDrawer
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
