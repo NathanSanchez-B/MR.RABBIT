@@ -9,8 +9,8 @@
 
 | Capa | Tecnología | Notas |
 |---|---|---|
-| Frontend | React 19.2 + Vite 8, JS (sin TypeScript), React Router 7, framer-motion (solo en Home) | SPA en Firebase Hosting (`dist/`) |
-| Estado | Context API: `AuthContext` (usuario + rol), `CartContext` (carrito en localStorage) | Sin caché de datos remotos; cada página lee Firestore por su cuenta |
+| Frontend | React 19.2 + Vite 8, JS (sin TypeScript), React Router 7, Tailwind CSS v4 + `shadcn/ui` (New York, JS) | SPA en Firebase Hosting (`dist/`) |
+| Estado | Context API: `AuthContext` (usuario + rol), `CartContext` (carrito en localStorage con soporte de `cartItemId`, `freeShipping` y `selectedOptions` para paquetes) | Sin caché de datos remotos; cada página lee Firestore por su cuenta |
 | Datos | Firebase Auth (solo Google), Firestore (`products`, `orders`, `users`), Cloudinary (imágenes con subida firmada) | `firestore.rules` versionado en la raíz (pendiente `storage.rules` si se usa Firebase Storage) |
 | Backend | Express 5 (`backend/server.js`, CJS) + helmet, cors, rate-limit, zod, firebase-admin, MercadoPago SDK v3 | Endpoints: `GET /api/status`, `POST /api/checkout`, `POST /api/cloudinary/sign`, `POST /webhook` |
 | Pagos | MercadoPago Checkout Pro (redirección a `init_point`) | Entrega: solo “Retiro en Tienda” |
@@ -83,23 +83,20 @@ Todas tienen corrección disponible.
 
 ---
 
-## 3. Estado UI/UX
+## 3. Estado UI/UX (Actualizado en Fase 3A, 3B y 3C)
 
-**Situación:** CSS plano por página (14 archivos), sin Tailwind ni librería de componentes. Hay 13 tokens en `:root` (`index.css`), pero conviven con **260 colores escritos a mano (71 distintos)**.
+**Situación actual:** Migrado a **Tailwind CSS v4 (`@tailwindcss/vite`) + `shadcn/ui` (modo JS)** con el color primario de marca (`--primary: #8e22bb`) y eliminación de overrides con `!important` en `src/index.css`.
 
-| Problema | Evidencia | Qué estandarizar |
-|---|---|---|
-| Botones duplicados | 22 clases `.btn-*` distintas en 9 archivos | Un solo `Button` con variantes (primary/secondary/destructive/ghost) |
-| Overrides globales con `!important` | `index.css` fuerza `.card, .login-card, .table-responsive…` | Componente `Card` y eliminar los `!important` |
-| Estilos inline | CheckoutResult, Footer, Navbar, Login, AdminInventory, CartPage | Mover a clases o tokens |
-| Feedback con `alert()`/`confirm()` | 10 usos (carrito, admin, checkout) | Toast (Sonner) + `AlertDialog` |
-| Modal de admin hecho a mano | Sin trampa de foco, sin Esc, sin `role="dialog"` | `Dialog` |
-| Tablas de admin | Markup propio + CSS (709 líneas en `AdminInventory.css`) | `Table`, `Badge`, `Input`, `Select`, `Label` |
-| Accesibilidad | Solo 4 atributos `aria-*/role` en todo `src/` | Primitivas Radix (accesibles por defecto) |
-| Responsive irregular | `CheckoutResult.css`, `Login.css`, `Footer.css` sin `@media` | Breakpoints comunes |
-| Fuentes | `Outfit` (Google Fonts) + `EDO.ttf` local | Definir una escala tipográfica en tokens |
-
-**Encaje con shadcn/ui:** requiere Tailwind y alias `@/`. Funciona con JS (`components.json` → `"tsx": false`). Conviene migrar por partes: primero los tokens (`--accent: #8e22bb` → `--primary`), después las primitivas del admin (Dialog, Table, Button, Input, Sonner) y al final las páginas públicas. Los `!important` de `index.css` chocarán con Tailwind, así que hay que quitarlos antes.
+- **Fase 3A (Base & Admin):** Instaladas primitivas `Button`, `Dialog`, `AlertDialog`, `Table`, `Badge`, `Input`, `Select`, `Label`, `Checkbox` y `Sonner` (`<Toaster />` en `App.jsx`). Refactorizados `AdminInventory.jsx` y `AdminOrders.jsx` eliminando `alert()` y `confirm()` nativos.
+- **Fase 3B (Novedades, Promociones, Envío Gratis y Paquetes Configurables):**
+  - `CartContext.jsx` genera `cartItemId` por producto + `selectedOptions` ordenadas, persiste `freeShipping` y valida el tope de stock acumulado por `productId`.
+  - `backend/server.js` (`/api/checkout` y `/webhook`) valida `selectedOptions` contra `productData.bundleOptions` cuando `isBundle === true`, guarda `freeShipping` y `selectedOptions` en la orden y descuenta stock agrupado por `productId`.
+  - `AdminInventory.jsx` soporta creación y edición de productos, flags `isNew`, `isPromo`, `freeShipping`, `isBundle` y constructor dinámico de `bundleOptions`. `AdminOrders.jsx` muestra las opciones elegidas por paquete.
+- **Fase 3C (Rediseño Tienda Pública):**
+  - `Navbar.jsx` estructurada en las 5 pestañas solicitadas: **1. Inicio**, **2. Quiénes somos**, **3. Catálogo** (desplegable por categorías), **4. Cuidados** (desplegable Conejos y Cuyos) y **5. Dudas por WhatsApp**, más `WhatsAppButton.jsx` flotante discreto en vistas públicas.
+  - `Home.jsx` estructurada en las 5 secciones exactas: **1. Portada/Hero** (con slot `#mr-rabbit-hero-scene`), **2. Novedades**, **3. Comparativa de Conejinas (Clásica, Especial, Premium) + Paquetes con Envío Gratis**, **4. Promociones** y **5. Explorar por Categoría**.
+  - `ProductDetail.jsx`, `CartPage.jsx` y `Catalog.jsx` actualizados con selectores de paquetes (`<Select>`), bloqueo hasta completar opciones, badges comerciales y filtro `?categoria=`.
+  - Creada `About.jsx` (`/quienes-somos`) y rediseñada `CareGuide.jsx` (`/cuidados?especie=conejos|cuyos`).
 
 ---
 
@@ -128,13 +125,13 @@ Todas tienen corrección disponible.
 7. ✅ **[COMPLETADO]** Crear `<AdminRoute>` común que verifica el rol y aplicarlo en `/admin/inventario` y `/admin/pedidos`.
 8. ✅ **[COMPLETADO]** Cambiar Cloudinary a subida firmada (`POST /api/cloudinary/sign` protegido con token y rol admin).
 9. ✅ **[COMPLETADO]** Limitar el fallback `MOCK_PRODUCTS` a `import.meta.env.DEV` y bloquear productos con `isActive === false` en `ProductDetail.jsx`.
-10. ✅ **[COMPLETADO PARCIAL]** `CartContext`: usa inicializador perezoso en `useState`. (Pendiente validar tope de stock en el botón “+” dentro de `CartPage`).
+10. ✅ **[COMPLETADO]** `CartContext`: usa inicializador perezoso en `useState`, guarda `stock`, `freeShipping`, `selectedOptions` y `cartItemId`, y valida el tope de stock tanto en `addToCart` como en `updateQuantity`.
 11. ✅ **[COMPLETADO]** `Login`: respeta `?redirect=` validando que sea una ruta interna relativa segura.
 12. ✅ **[COMPLETADO]** Permisos de `.bin` corregidos y bloque ESLint con `globals.node` para `backend/` (`npm run lint` en 0 errores).
 13. ✅ **[COMPLETADO]** `.gitignore` corregido (`*-adminsdk-*.json`, permite `firebase.json` y `.vscode/mcp.json`, ignora `.firebase/`) y archivo `npx` eliminado.
 
 ### P2 — Calidad y diseño
-14. ⏳ Sistema de diseño: tokens → Tailwind v4 → shadcn por partes (empezar por el admin). Sustituir `alert()` por toasts.
+14. ✅ **[COMPLETADO]** Sistema de diseño: tokens → Tailwind v4 → `shadcn/ui` en Admin (`AdminInventory`, `AdminOrders`) y Tienda Pública (`Navbar`, `Home`, `Catalog`, `ProductDetail`, `CartPage`, `About`, `CareGuide`). Sustituidos `alert()`/`confirm()` por toasts (`Sonner`) y `AlertDialog`.
 15. ⏳ Tests mínimos: Vitest para `CartContext` y supertest para `/api/checkout` y `/webhook`.
 16. ⏳ Guardar los logs de inventario en Firestore. Ahora viven en el estado local y se pierden al recargar; además el `setLogs` dentro de `runTransaction` se repite si la transacción reintenta.
 17. ✅ **[COMPLETADO PARCIAL]** Backend: scripts `start`/`dev` añadidos, `process.exit(1)` en `uncaughtException` y `.issues` de Zod aplicado. (Pendiente dividir `server.js` en rutas y servicios).

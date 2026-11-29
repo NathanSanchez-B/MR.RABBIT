@@ -1,21 +1,28 @@
-import './WhatsAppButton.css';
+import { useLocation } from 'react-router-dom';
+import { MessageCircleIcon } from 'lucide-react';
+
+const WHATSAPP_URL =
+  'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20sobre%20sus%20productos.';
 
 function WhatsAppButton() {
+  const location = useLocation();
+
+  // Solo se muestra en las vistas públicas (discreto en la esquina inferior derecha)
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
+
   return (
     <a
-      href="https://wa.me/526142328935"
-      className="whatsapp-floating-btn"
+      href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Soporte por WhatsApp"
+      aria-label="Dudas por WhatsApp"
+      title="¿Tienes dudas? Escríbenos por WhatsApp"
+      className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-emerald-600/20 bg-emerald-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-emerald-950/15 transition-all hover:-translate-y-0.5 hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 no-underline"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        className="whatsapp-icon-svg"
-      >
-        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.73-1.455L0 24zm6.59-4.846c1.66.986 3.292 1.503 5.353 1.505 5.568 0 10.1-4.526 10.104-10.096.002-2.699-1.046-5.236-2.952-7.143C17.19 1.512 14.653.465 11.953.465 6.385.465 1.854 4.99 1.85 10.563c-.002 2.155.57 3.829 1.597 5.484l-.993 3.626 3.693-.97zM17.15 14.18c-.282-.141-1.67-.824-1.928-.918-.258-.094-.446-.141-.634.141-.188.281-.727.918-.891 1.105-.164.188-.328.211-.61.07-2.793-1.398-4.577-3.007-5.305-4.257-.188-.323-.02-.497.121-.637.127-.127.282-.329.423-.494.141-.164.188-.282.282-.47.094-.188.047-.353-.023-.494-.071-.141-.634-1.528-.868-2.092-.228-.549-.46-.474-.634-.482-.164-.008-.352-.008-.54-.008-.188 0-.492.07-.75.353-.258.282-.984.962-.984 2.348 0 1.387 1.008 2.725 1.149 2.913.141.188 1.984 3.03 4.807 4.246.671.29 1.196.463 1.603.593.675.215 1.29.185 1.774.113.539-.08 1.67-.682 1.905-1.34.234-.658.234-1.222.164-1.34-.07-.118-.258-.188-.54-.329z" />
-      </svg>
+      <MessageCircleIcon className="size-4 shrink-0" />
+      <span className="hidden sm:inline">Dudas por WhatsApp</span>
     </a>
   );
 }

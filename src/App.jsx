@@ -13,6 +13,7 @@ import Catalog from './pages/Catalog';
 import ProductDetail from './pages/ProductDetail';
 import CartPage from './pages/CartPage';
 import CareGuide from './pages/CareGuide';
+import About from './pages/About';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminInventory from './pages/AdminInventory';
@@ -32,6 +33,7 @@ function App() {
           <div className="main-content">
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/quienes-somos" element={<About />} />
               <Route path="/catalogo" element={<Catalog />} />
               <Route path="/producto/:id" element={<ProductDetail />} />
               <Route path="/carrito" element={<CartPage />} />

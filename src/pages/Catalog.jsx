@@ -1,117 +1,208 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import {
+  SearchIcon,
+  SparklesIcon,
+  TagIcon,
+  TruckIcon,
+  PackageIcon,
+  ShoppingBagIcon
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { useCart } from '../hooks/useCart';
 import { db } from '../services/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import './Catalog.css';
 
-// Mock de productos de respaldo para desarrollo inicial si Firestore está vacío
+// Mock de productos de respaldo únicamente para desarrollo local (import.meta.env.DEV)
 const MOCK_PRODUCTS = [
   {
     productId: 'prod_1',
-    name: 'Heno de Alfalfa Premium 1kg',
-    description: 'Heno de alfalfa fresca deshidratada al sol, rico en calcio y fibra para el desgaste dental.',
-    price: 180.00,
-    stock: 12,
+    name: 'Conejina Especial Pellet Delgado 1.5 kg',
+    description:
+      'Pellet delgado con proteína moderada ideal para mantenimiento diario y peso estable en conejos adultos.',
+    price: 210.0,
+    stock: 20,
     petType: 'conejos',
-    category: 'henos',
-    imageUrl: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=400&q=80',
+    category: 'alimentacion',
+    imageUrl: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400&q=80',
+    isNew: true,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
     isActive: true
   },
   {
     productId: 'prod_2',
-    name: 'Pienso Completo para Conejo Adulto 1.5kg',
-    description: 'Pellets extrusionados formulados especialmente para las necesidades digestivas del conejo adulto.',
-    price: 320.00,
-    stock: 20,
+    name: 'Conejina Premium con Botánicos 1.5 kg',
+    description:
+      'Fórmula enriquecida con caléndula, rosa de castilla, manzanilla y antioxidantes naturales.',
+    price: 250.0,
+    stock: 15,
     petType: 'conejos',
-    category: 'alimento completo',
-    imageUrl: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400&q=80',
+    category: 'alimentacion',
+    imageUrl: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=400&q=80',
+    isNew: true,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
     isActive: true
   },
   {
     productId: 'prod_3',
-    name: 'Snack de Diente de León y Caléndula',
-    description: 'Mezcla floral natural ideal como premio y para estimular la búsqueda de alimento.',
-    price: 95.00,
-    stock: 5,
+    name: 'Snack Botánico Caléndula y Rosa de Castilla',
+    description:
+      'Mezcla floral natural y fruta deshidratada para estimular el forrajeo y premiar de forma saludable.',
+    price: 95.0,
+    stock: 10,
     petType: 'conejos',
-    category: 'snacks_accesorios',
+    category: 'snacks',
     imageUrl: 'https://images.unsplash.com/photo-1569591159212-b02ea8a9f239?w=400&q=80',
+    isNew: false,
+    isPromo: true,
+    freeShipping: false,
+    isBundle: false,
     isActive: true
   },
   {
     productId: 'prod_4',
-    name: 'Heno de Avena Silvestre 1kg',
-    description: 'Excelente calidad de heno de avena verde, rico en fibra cruda y muy sabroso.',
-    price: 165.00,
-    stock: 15,
+    name: 'Alimento Balanceado con Vitamina C para Cuyos 1.5 kg',
+    description:
+      'Alimento completo enriquecido con Vitamina C estabilizada y heno selecto para cuyos y roedores.',
+    price: 295.0,
+    stock: 18,
     petType: 'cobayas',
-    category: 'henos',
-    imageUrl: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=400&q=80',
+    category: 'alimentacion',
+    imageUrl: 'https://images.unsplash.com/photo-1534361960057-19889db9621e?w=400&q=80',
+    isNew: true,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
     isActive: true
   },
   {
     productId: 'prod_5',
-    name: 'Pienso con Vitamina C para Cobaya 1.5kg',
-    description: 'Alimento completo enriquecido con Vitamina C estabilizada, esencial para evitar el escorbuto en cobayas.',
-    price: 310.00,
-    stock: 18,
-    petType: 'cobayas',
-    category: 'alimento completo',
-    imageUrl: 'https://images.unsplash.com/photo-1534361960057-19889db9621e?w=400&q=80',
+    name: 'Paquete Especial MR. RABBIT (Envío Gratis)',
+    description:
+      'Incluye Conejina Especial + complemento de 1 kg a elegir + snack botánico a elegir con envío gratis.',
+    price: 500.0,
+    stock: 12,
+    petType: 'conejos',
+    category: 'paquetes',
+    imageUrl: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&q=80',
+    isNew: true,
+    isPromo: true,
+    freeShipping: true,
+    isBundle: true,
+    bundleOptions: [
+      {
+        label: 'Complemento 1 kg',
+        choices: ['Heno de avena 1 kg', 'Conejina Clásica 1 kg', 'Heno de alfalfa 1 kg']
+      },
+      {
+        label: 'Snack Natural',
+        choices: ['Caléndula y Rosa de Castilla', 'Manzana deshidratada', 'Galletas de heno y zanahoria']
+      }
+    ],
     isActive: true
   },
   {
     productId: 'prod_6',
-    name: 'Túnel Recreativo de Madera y Heno',
-    description: 'Juguete comestible para roer y esconderse, fabricado con materiales seguros no tóxicos.',
-    price: 240.00,
-    stock: 3,
+    name: 'Túnel y Accesorios de Madera Natural',
+    description:
+      'Juguete seguro para roer y refugio recreativo libre de resinas o pinturas tóxicas.',
+    price: 240.0,
+    stock: 6,
     petType: 'cobayas',
-    category: 'snacks_accesorios',
+    category: 'accesorios',
     imageUrl: 'https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=400&q=80',
-    isActive: true
-  },
-  {
-    productId: 'prod_7',
-    name: 'Pack Ahorro Bienvenida Conejos',
-    description: 'Kit de inicio que incluye 1 heno de alfalfa, 1 pienso completo y un juguete de madera.',
-    price: 520.00,
-    stock: 8,
-    petType: 'conejos',
-    category: 'packs_especiales',
-    imageUrl: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&q=80',
+    isNew: false,
+    isPromo: true,
+    freeShipping: false,
+    isBundle: false,
     isActive: true
   }
 ];
 
+const CATEGORY_TABS = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'alimento-conejos', label: 'Alimento para conejos' },
+  { id: 'alimento-roedores', label: 'Alimento para roedores' },
+  { id: 'snacks', label: 'Snacks y frutas' },
+  { id: 'paquetes', label: 'Paquetes' },
+  { id: 'accesorios', label: 'Accesorios' }
+];
+
 const getCategoryLabel = (cat) => {
   const mapping = {
-    'alimentacion': 'Alimentación',
+    alimentacion: 'Alimentación',
     'alimento completo': 'Alimentación',
-    'heno': 'Henos Selectos',
-    'henos': 'Henos Selectos',
-    'snacks': 'Snacks y Roer',
-    'snacks_accesorios': 'Snacks y Roer',
-    'higiene': 'Higiene y Salud',
-    'accesorios': 'Accesorios',
-    'packs_especiales': 'Packs Especiales'
+    'alimento-conejos': 'Alimento para conejos',
+    'alimento-roedores': 'Alimento para roedores',
+    heno: 'Henos Selectos',
+    henos: 'Henos Selectos',
+    snacks: 'Snacks y frutas',
+    snacks_accesorios: 'Snacks y frutas',
+    higiene: 'Higiene y Salud',
+    accesorios: 'Accesorios',
+    paquetes: 'Paquetes',
+    packs_especiales: 'Paquetes'
   };
   return mapping[cat] || cat;
 };
 
+function matchesCatalogCategory(product, selectedCat) {
+  if (!selectedCat || selectedCat === 'todos') return true;
+  const cat = (product.category || '').toLowerCase();
+  const pet = (product.petType || '').toLowerCase();
+  const isFoodOrHay =
+    cat === 'alimentacion' ||
+    cat === 'alimento completo' ||
+    cat === 'heno' ||
+    cat === 'henos';
+
+  switch (selectedCat) {
+    case 'alimento-conejos':
+      return (isFoodOrHay && pet === 'conejos') || cat === 'alimento-conejos';
+    case 'alimento-roedores':
+      return (isFoodOrHay && (pet === 'cobayas' || pet === 'cuyos' || pet === 'hamsteres')) || cat === 'alimento-roedores';
+    case 'alimentacion':
+      return isFoodOrHay;
+    case 'heno':
+      return cat === 'heno' || cat === 'henos';
+    case 'snacks':
+      return cat === 'snacks' || cat === 'snacks_accesorios';
+    case 'paquetes':
+      return (
+        product.isBundle === true ||
+        cat === 'paquetes' ||
+        cat === 'packs_especiales'
+      );
+    case 'higiene':
+      return cat === 'higiene';
+    case 'accesorios':
+      return cat === 'accesorios' || cat === 'higiene' || cat === 'snacks_accesorios';
+    default:
+      return cat === selectedCat;
+  }
+}
+
 function Catalog() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { addToCart } = useCart();
-  
-  // Estados de datos de Firebase
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Estados de filtrado
-  const [selectedPet, setSelectedPet] = useState(searchParams.get('petType') || 'todos');
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'todos');
+  const initialCat = searchParams.get('categoria') || searchParams.get('category') || 'todos';
+  const initialPet = searchParams.get('petType') || 'todos';
+  const onlyPromos = searchParams.get('promociones') === '1';
+
+  const [selectedPet, setSelectedPet] = useState(initialPet);
+  const [selectedCategory, setSelectedCategory] = useState(initialCat);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -121,7 +212,7 @@ function Catalog() {
         const productsColRef = collection(db, 'products');
         const q = query(productsColRef, where('isActive', '==', true));
         const querySnapshot = await getDocs(q);
-        
+
         const productsList = [];
         querySnapshot.forEach((docSnapshot) => {
           productsList.push({
@@ -129,7 +220,7 @@ function Catalog() {
             ...docSnapshot.data()
           });
         });
-        
+
         // Los productos de ejemplo solo se usan en desarrollo; en producción nunca aparecen.
         if (productsList.length === 0 && import.meta.env.DEV) {
           setProducts(MOCK_PRODUCTS);
@@ -137,7 +228,7 @@ function Catalog() {
           setProducts(productsList);
         }
       } catch (err) {
-        console.error("Error al leer productos de Firestore:", err);
+        console.error('Error al leer productos de Firestore:', err);
         setProducts(import.meta.env.DEV ? MOCK_PRODUCTS : []);
       } finally {
         setLoading(false);
@@ -146,22 +237,22 @@ function Catalog() {
 
     fetchProducts();
   }, []);
-  
-  // Sincroniza filtros con la URL durante el render (sin efecto)
+
+  // Sincroniza filtros con la URL (?categoria=, ?category=, ?petType=) durante el render
   const [prevSearchParams, setPrevSearchParams] = useState(searchParams);
   if (prevSearchParams !== searchParams) {
     setPrevSearchParams(searchParams);
-    const petParam = searchParams.get('petType');
-    if (petParam) setSelectedPet(petParam);
-    const catParam = searchParams.get('category');
-    if (catParam) setSelectedCategory(catParam);
+    const petParam = searchParams.get('petType') || 'todos';
+    const catParam = searchParams.get('categoria') || searchParams.get('category') || 'todos';
+    setSelectedPet(petParam);
+    setSelectedCategory(catParam);
   }
 
   const handlePetFilterChange = (pet) => {
     setSelectedPet(pet);
     const newParams = {};
     if (pet !== 'todos') newParams.petType = pet;
-    if (selectedCategory !== 'todos') newParams.category = selectedCategory;
+    if (selectedCategory !== 'todos') newParams.categoria = selectedCategory;
     setSearchParams(newParams);
   };
 
@@ -169,162 +260,257 @@ function Catalog() {
     setSelectedCategory(cat);
     const newParams = {};
     if (selectedPet !== 'todos') newParams.petType = selectedPet;
-    if (cat !== 'todos') newParams.category = cat;
+    if (cat !== 'todos') newParams.categoria = cat;
     setSearchParams(newParams);
   };
 
-  // Filtrar productos
   const filteredProducts = products.filter((product) => {
     if (!product.isActive) return false;
-    
+    if (onlyPromos && !product.isPromo) return false;
+
     const matchesPet = selectedPet === 'todos' || product.petType === selectedPet;
-    
-    const matchesCategory = selectedCategory === 'todos' || 
-      (selectedCategory === 'alimentacion' && (product.category === 'alimentacion' || product.category === 'alimento completo')) ||
-      (selectedCategory === 'heno' && (product.category === 'heno' || product.category === 'henos')) ||
-      (selectedCategory === 'snacks' && (product.category === 'snacks' || product.category === 'snacks_accesorios')) ||
-      (selectedCategory === 'higiene' && product.category === 'higiene') ||
-      (selectedCategory === 'accesorios' && (product.category === 'accesorios' || product.category === 'snacks_accesorios'));
-      
-    const matchesSearchText = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                              product.description.toLowerCase().includes(searchQuery.toLowerCase());
-                          
+    const matchesCategory = matchesCatalogCategory(product, selectedCategory);
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearchText =
+      !q ||
+      (product.name || '').toLowerCase().includes(q) ||
+      (product.description || '').toLowerCase().includes(q);
+
     return matchesPet && matchesCategory && matchesSearchText;
   });
 
-  return (
-    <main className="catalog-container">
-      <h1 className="catalog-title">Catálogo</h1>
-      
-      {/* Barra de Filtros Superior */}
-      <div className="catalog-top-filters">
-        <button
-          className={`top-filter-btn ${selectedCategory === 'todos' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('todos')}
-        >
-          Todos los Productos
-        </button>
-        <button
-          className={`top-filter-btn ${selectedCategory === 'alimentacion' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('alimentacion')}
-        >
-          Alimentación
-        </button>
-        <button
-          className={`top-filter-btn ${selectedCategory === 'heno' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('heno')}
-        >
-          Henos Selectos
-        </button>
-        <button
-          className={`top-filter-btn ${selectedCategory === 'snacks' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('snacks')}
-        >
-          Snacks y Roer
-        </button>
-        <button
-          className={`top-filter-btn ${selectedCategory === 'higiene' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('higiene')}
-        >
-          Higiene y Salud
-        </button>
-        <button
-          className={`top-filter-btn ${selectedCategory === 'accesorios' ? 'active' : ''}`}
-          onClick={() => handleCategoryFilterChange('accesorios')}
-        >
-          Accesorios
-        </button>
-      </div>
-      
-      <div className="catalog-layout">
-        {/* Barra Lateral de Filtros */}
-        <aside className="filters-sidebar">
-          <div className="filter-group">
-            <h3>Buscar</h3>
-            <input
-              type="text"
-              placeholder="Escribe palabra clave"
-              className="search-input"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+  const handleQuickAdd = (product) => {
+    addToCart(product, 1);
+    toast.success(`"${product.name}" agregado al carrito.`);
+  };
 
-          <div className="filter-group">
-            <h3>Tipo de Mascota</h3>
-            <div className="filter-options">
-              <button
-                className={`filter-btn ${selectedPet === 'todos' ? 'active' : ''}`}
-                onClick={() => handlePetFilterChange('todos')}
-              >
-                Todos
-              </button>
-              <button
-                className={`filter-btn ${selectedPet === 'conejos' ? 'active' : ''}`}
-                onClick={() => handlePetFilterChange('conejos')}
-              >
-                Conejos
-              </button>
-              <button
-                className={`filter-btn ${selectedPet === 'cobayas' ? 'active' : ''}`}
-                onClick={() => handlePetFilterChange('cobayas')}
-              >
-                Cobayas
-              </button>
-              <button
-                className={`filter-btn ${selectedPet === 'hamsteres' ? 'active' : ''}`}
-                onClick={() => handlePetFilterChange('hamsteres')}
-              >
-                Hámsteres
-              </button>
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      {/* Encabezado */}
+      <div className="mb-8">
+        <span className="text-xs font-bold uppercase tracking-widest text-primary block mb-1.5">
+          Tienda MR. RABBIT
+        </span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-950 tracking-tight m-0">
+          Catálogo de Productos
+        </h1>
+      </div>
+
+      {/* Pestañas superiores sincronizadas con ?categoria= */}
+      <div className="flex flex-wrap items-center gap-2 pb-6 mb-8 border-b border-zinc-200">
+        {CATEGORY_TABS.map((tab) => {
+          const isActive = selectedCategory === tab.id;
+          return (
+            <Button
+              key={tab.id}
+              type="button"
+              variant={isActive ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => handleCategoryFilterChange(tab.id)}
+              className="rounded-xl font-semibold"
+            >
+              {tab.label}
+            </Button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Barra lateral de filtros */}
+        <aside className="lg:col-span-3 space-y-6">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-5">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
+                Buscar producto
+              </h3>
+              <div className="relative">
+                <SearchIcon className="size-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  type="search"
+                  placeholder="Conejina, heno, snack..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-zinc-100">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
+                Especie
+              </h3>
+              <div className="grid gap-1.5">
+                {[
+                  { id: 'todos', label: 'Todas las especies' },
+                  { id: 'conejos', label: 'Conejos' },
+                  { id: 'cobayas', label: 'Cuyos / Cobayas' },
+                  { id: 'hamsteres', label: 'Hámsteres' }
+                ].map((pet) => (
+                  <button
+                    key={pet.id}
+                    type="button"
+                    onClick={() => handlePetFilterChange(pet.id)}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                      selectedPet === pet.id
+                        ? 'bg-purple-50 text-primary'
+                        : 'text-zinc-700 hover:bg-zinc-100'
+                    }`}
+                  >
+                    {pet.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </aside>
 
         {/* Rejilla de Productos */}
-        <section className="products-section">
+        <section className="lg:col-span-9">
           {loading ? (
-            <div className="catalog-loading">
-              <p>Cargando productos...</p>
+            <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center text-zinc-500">
+              Cargando productos...
             </div>
           ) : (
             <>
-              <p className="results-count">{filteredProducts.length} productos</p>
-              
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 m-0">
+                  {filteredProducts.length} {filteredProducts.length === 1 ? 'producto' : 'productos'}
+                </p>
+                {(selectedCategory !== 'todos' || selectedPet !== 'todos' || searchQuery || onlyPromos) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      setSelectedCategory('todos');
+                      setSelectedPet('todos');
+                      setSearchQuery('');
+                      setSearchParams({});
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                )}
+              </div>
+
               {filteredProducts.length === 0 ? (
-                <div className="no-results">
-                  <p>No hay artículos que coincidan con la selección.</p>
+                <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center">
+                  <p className="text-base font-semibold text-zinc-800 mb-2">
+                    No hay artículos que coincidan con la selección.
+                  </p>
+                  <p className="text-xs text-zinc-500 mb-4">
+                    Prueba con otra categoría o limpia los filtros activos.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleCategoryFilterChange('todos')}
+                  >
+                    Ver todos los productos
+                  </Button>
                 </div>
               ) : (
-                <div className="products-grid">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                   {filteredProducts.map((product) => (
-                    <div className="product-card" key={product.productId}>
-                      <div className="product-img-container">
-                        <img src={product.imageUrl} alt={product.name} className="product-img" />
-                      </div>
-                      <div className="product-info">
-                        <div className="product-meta-header">
-                          <span className="product-cat-label">{getCategoryLabel(product.category)}</span>
-                          <span className="product-pet-label">{product.petType}</span>
+                    <article
+                      key={product.productId}
+                      className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-4 transition-all hover:border-purple-300 hover:shadow-md"
+                    >
+                      <div>
+                        <Link
+                          to={`/producto/${product.productId}`}
+                          className="relative block aspect-square w-full overflow-hidden rounded-xl bg-zinc-100 mb-3.5 no-underline"
+                        >
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          {/* Badges comerciales: Novedad, Promoción, Envío Gratis, Paquete */}
+                          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                            {product.isNew && (
+                              <Badge className="bg-primary text-white text-[10px] font-bold gap-1">
+                                <SparklesIcon className="size-2.5" />
+                                Novedad
+                              </Badge>
+                            )}
+                            {product.isPromo && (
+                              <Badge className="bg-amber-500 text-zinc-950 text-[10px] font-bold gap-1">
+                                <TagIcon className="size-2.5" />
+                                Promoción
+                              </Badge>
+                            )}
+                            {product.freeShipping && (
+                              <Badge className="bg-emerald-600 text-white text-[10px] font-bold gap-1">
+                                <TruckIcon className="size-2.5" />
+                                Envío Gratis
+                              </Badge>
+                            )}
+                            {product.isBundle && (
+                              <Badge
+                                variant="secondary"
+                                className="bg-zinc-900/90 text-white text-[10px] font-bold gap-1"
+                              >
+                                <PackageIcon className="size-2.5" />
+                                Paquete
+                              </Badge>
+                            )}
+                          </div>
+                        </Link>
+
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                          <span>{getCategoryLabel(product.category)}</span>
+                          <span className="capitalize">{product.petType}</span>
                         </div>
-                        <h4 className="product-name">
-                          <Link to={`/producto/${product.productId}`}>{product.name}</Link>
+
+                        <h4 className="text-base font-bold text-zinc-900 leading-snug mb-1.5">
+                          <Link
+                            to={`/producto/${product.productId}`}
+                            className="text-zinc-900 hover:text-primary no-underline"
+                          >
+                            {product.name}
+                          </Link>
                         </h4>
-                        <div className="product-footer">
-                          <span className="product-price">${product.price.toFixed(2)} MXN</span>
-                          {product.stock > 0 ? (
-                            <button
-                              className="btn-add-cart"
-                              onClick={() => addToCart(product, 1)}
-                            >
-                              Añadir
-                            </button>
-                          ) : (
-                            <span className="out-of-stock-label">Agotado</span>
-                          )}
-                        </div>
+
+                        <p className="text-xs text-zinc-500 line-clamp-2 mb-4">
+                          {product.description}
+                        </p>
                       </div>
-                    </div>
+
+                      <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                        <span className="text-base font-extrabold text-zinc-950">
+                          ${Number(product.price || 0).toFixed(2)}{' '}
+                          <span className="text-xs font-normal text-zinc-500">MXN</span>
+                        </span>
+
+                        {product.stock > 0 ? (
+                          product.isBundle ? (
+                            <Button asChild size="sm" className="rounded-xl gap-1.5">
+                              <Link to={`/producto/${product.productId}`} className="no-underline">
+                                <PackageIcon className="size-3.5" />
+                                Configurar
+                              </Link>
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => handleQuickAdd(product)}
+                              className="rounded-xl gap-1.5"
+                            >
+                              <ShoppingBagIcon className="size-3.5" />
+                              Añadir
+                            </Button>
+                          )
+                        ) : (
+                          <Badge variant="outline" className="text-zinc-400">
+                            Agotado
+                          </Badge>
+                        )}
+                      </div>
+                    </article>
                   ))}
                 </div>
               )}
