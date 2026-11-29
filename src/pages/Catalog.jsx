@@ -15,21 +15,29 @@ import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import c2Img from '../assets/c2.jpg';
+import c3Img from '../assets/c3.jpg';
+import c4Img from '../assets/c4.jpg';
+import c6Img from '../assets/c6.jpg';
+import c10Img from '../assets/c10.jpg';
+import c00Img from '../assets/c00.jpg';
+import cruellaImg from '../assets/cruella.jpg';
 import './Catalog.css';
 
 // Mock de productos de respaldo únicamente para desarrollo local (import.meta.env.DEV)
+// Exclusivamente productos reales de MR. RABBIT para conejos y cuyos (sin fotos externas de otras mascotas).
 const MOCK_PRODUCTS = [
   {
     productId: 'prod_1',
-    name: 'Conejina Especial Pellet Delgado 1.5 kg',
+    name: 'Conejina Clásica Etiqueta Verde 1.5 kg',
     description:
-      'Pellet delgado con proteína moderada ideal para mantenimiento diario y peso estable en conejos adultos.',
-    price: 210.0,
-    stock: 20,
+      'Fórmula con mayor aporte de proteína y nutrientes esenciales, ideal para gazapos en crecimiento, hembras gestantes y etapa de lactancia.',
+    price: 185.0,
+    stock: 22,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=400&q=80',
-    isNew: true,
+    imageUrl: c2Img,
+    isNew: false,
     isPromo: false,
     freeShipping: false,
     isBundle: false,
@@ -37,14 +45,14 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_2',
-    name: 'Conejina Premium con Botánicos 1.5 kg',
+    name: 'Conejina Especial Pellet Delgado 1.5 kg',
     description:
-      'Fórmula enriquecida con caléndula, rosa de castilla, manzanilla y antioxidantes naturales.',
-    price: 250.0,
-    stock: 15,
+      'Pellet delgado con proteína moderada formulado para mantenimiento diario, desgaste dental uniforme y peso estable en conejos adultos.',
+    price: 210.0,
+    stock: 20,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=400&q=80',
+    imageUrl: c6Img,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -53,30 +61,30 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_3',
-    name: 'Snack Botánico Caléndula y Rosa de Castilla',
+    name: 'Conejina Premium con Botánicos 1.5 kg',
     description:
-      'Mezcla floral natural y fruta deshidratada para estimular el forrajeo y premiar de forma saludable.',
-    price: 95.0,
-    stock: 10,
+      'Fórmula funcional enriquecida con caléndula, rosa de castilla, manzanilla y antioxidantes naturales para bienestar digestivo e inmunológico.',
+    price: 250.0,
+    stock: 15,
     petType: 'conejos',
-    category: 'snacks',
-    imageUrl: 'https://images.unsplash.com/photo-1569591159212-b02ea8a9f239?w=400&q=80',
-    isNew: false,
-    isPromo: true,
+    category: 'alimentacion',
+    imageUrl: cruellaImg,
+    isNew: true,
+    isPromo: false,
     freeShipping: false,
     isBundle: false,
     isActive: true
   },
   {
     productId: 'prod_4',
-    name: 'Alimento Balanceado con Vitamina C para Cuyos 1.5 kg',
+    name: 'Heno de Avena Selecto MR. RABBIT 1 kg',
     description:
-      'Alimento completo enriquecido con Vitamina C estabilizada y heno selecto para cuyos y roedores.',
-    price: 295.0,
-    stock: 18,
-    petType: 'cobayas',
-    category: 'alimentacion',
-    imageUrl: 'https://images.unsplash.com/photo-1534361960057-19889db9621e?w=400&q=80',
+      'Heno de avena verde de corte fresco, alto en fibra larga indispensable para el desgaste dental y la salud gastrointestinal de conejos y cuyos.',
+    price: 165.0,
+    stock: 25,
+    petType: 'conejos',
+    category: 'heno',
+    imageUrl: c10Img,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -85,14 +93,46 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_5',
+    name: 'Tubo para Roer con Mix de Hierbas y Caléndula',
+    description:
+      'Snack y juguete comestible recubierto con mezcla floral natural para el desgaste dental y enriquecimiento ambiental de conejos y cuyos.',
+    price: 115.0,
+    stock: 14,
+    petType: 'conejos',
+    category: 'snacks',
+    imageUrl: c3Img,
+    isNew: false,
+    isPromo: true,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_6',
+    name: 'Alimento Balanceado con Vitamina C para Cuyos 1.5 kg',
+    description:
+      'Alimento completo enriquecido con Vitamina C estabilizada y fibra vegetal seleccionada específicamente para cuyos (cobayas).',
+    price: 245.0,
+    stock: 18,
+    petType: 'cuyos',
+    category: 'alimentacion',
+    imageUrl: c4Img,
+    isNew: true,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_7',
     name: 'Paquete Especial MR. RABBIT (Envío Gratis)',
     description:
-      'Incluye Conejina Especial + complemento de 1 kg a elegir + snack botánico a elegir con envío gratis.',
+      'Incluye Conejina Especial de pellet delgado + complemento de 1 kg a elegir + snack botánico a elegir con envío gratis incluido.',
     price: 500.0,
     stock: 12,
     petType: 'conejos',
     category: 'paquetes',
-    imageUrl: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&q=80',
+    imageUrl: c10Img,
     isNew: true,
     isPromo: true,
     freeShipping: true,
@@ -104,21 +144,25 @@ const MOCK_PRODUCTS = [
       },
       {
         label: 'Snack Natural',
-        choices: ['Caléndula y Rosa de Castilla', 'Manzana deshidratada', 'Galletas de heno y zanahoria']
+        choices: [
+          'Tubo para roer con hierbas',
+          'Mix de caléndula y rosa de castilla',
+          'Manzana deshidratada natural'
+        ]
       }
     ],
     isActive: true
   },
   {
-    productId: 'prod_6',
-    name: 'Túnel y Accesorios de Madera Natural',
+    productId: 'prod_8',
+    name: 'Arnés Ergonómico de Paseo para Conejo',
     description:
-      'Juguete seguro para roer y refugio recreativo libre de resinas o pinturas tóxicas.',
-    price: 240.0,
-    stock: 6,
-    petType: 'cobayas',
+      'Arnés suave de tela transpirable con ajuste cómodo y correa incluida para paseos seguros en jardín.',
+    price: 220.0,
+    stock: 8,
+    petType: 'conejos',
     category: 'accesorios',
-    imageUrl: 'https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=400&q=80',
+    imageUrl: c00Img,
     isNew: false,
     isPromo: true,
     freeShipping: false,
@@ -268,7 +312,12 @@ function Catalog() {
     if (!product.isActive) return false;
     if (onlyPromos && !product.isPromo) return false;
 
-    const matchesPet = selectedPet === 'todos' || product.petType === selectedPet;
+    const productPet = (product.petType || '').toLowerCase();
+    const matchesPet =
+      selectedPet === 'todos' ||
+      productPet === selectedPet ||
+      (selectedPet === 'cuyos' && (productPet === 'cuyos' || productPet === 'cobayas')) ||
+      (selectedPet === 'cobayas' && (productPet === 'cuyos' || productPet === 'cobayas'));
     const matchesCategory = matchesCatalogCategory(product, selectedCategory);
     const q = searchQuery.trim().toLowerCase();
     const matchesSearchText =
@@ -343,8 +392,7 @@ function Catalog() {
                 {[
                   { id: 'todos', label: 'Todas las especies' },
                   { id: 'conejos', label: 'Conejos' },
-                  { id: 'cobayas', label: 'Cuyos / Cobayas' },
-                  { id: 'hamsteres', label: 'Hámsteres' }
+                  { id: 'cuyos', label: 'Cuyos (Cobayas)' }
                 ].map((pet) => (
                   <button
                     key={pet.id}

@@ -68,20 +68,24 @@ function ProductDetail() {
 
   if (loading) {
     return (
-      <main className="detail-loading-container">
-        <p>Cargando detalles...</p>
+      <main className="mx-auto max-w-4xl px-4 py-20 text-center text-sm font-medium text-zinc-500">
+        Cargando detalles del producto...
       </main>
     );
   }
 
   if (!product) {
     return (
-      <main className="detail-error-container">
-        <h2>Producto No Encontrado</h2>
-        <p>Lo sentimos, el producto solicitado no existe o ha sido retirado.</p>
-        <Link to="/catalogo" className="btn-primary">
-          Volver al Catálogo
-        </Link>
+      <main className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <h2 className="text-2xl font-extrabold text-zinc-950 m-0">Producto No Encontrado</h2>
+        <p className="text-sm text-zinc-600 m-0">
+          Lo sentimos, el producto solicitado no existe o ha sido retirado del catálogo.
+        </p>
+        <Button asChild className="rounded-xl font-bold">
+          <Link to="/catalogo" className="no-underline">
+            Volver al Catálogo
+          </Link>
+        </Button>
       </main>
     );
   }

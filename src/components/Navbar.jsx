@@ -107,7 +107,9 @@ function Navbar() {
           onClick={closeAll}
           className="flex items-center gap-2.5 text-zinc-950 no-underline focus-visible:outline-none"
         >
-          <img src={logo} alt="MR. RABBIT" className="h-9 w-auto object-contain" />
+          <div className="flex size-10 items-center justify-center rounded-xl bg-zinc-950 p-1.5 shadow-xs">
+            <img src={logo} alt="MR. RABBIT Logo" className="h-full w-auto object-contain" />
+          </div>
           <div className="flex flex-col">
             <span className="text-base font-extrabold tracking-tight leading-none text-zinc-950">
               MR. RABBIT
