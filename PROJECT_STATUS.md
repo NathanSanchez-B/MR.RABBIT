@@ -11,12 +11,12 @@
 |---|---|---|
 | Frontend | React 19.2 + Vite 8, JS (sin TypeScript), React Router 7, framer-motion (solo en Home) | SPA en Firebase Hosting (`dist/`) |
 | Estado | Context API: `AuthContext` (usuario + rol), `CartContext` (carrito en localStorage) | Sin caché de datos remotos; cada página lee Firestore por su cuenta |
-| Datos | Firebase Auth (solo Google), Firestore (`products`, `orders`, `users`), Cloudinary (imágenes) | **No hay `firestore.rules` ni `storage.rules` en el repo** |
-| Backend | Express 5 (un único `backend/server.js`, CJS) + helmet, cors, rate-limit, zod, firebase-admin, MercadoPago SDK v3 | Endpoints: `GET /api/status`, `POST /api/checkout`, `POST /webhook` |
+| Datos | Firebase Auth (solo Google), Firestore (`products`, `orders`, `users`), Cloudinary (imágenes con subida firmada) | `firestore.rules` versionado en la raíz (pendiente `storage.rules` si se usa Firebase Storage) |
+| Backend | Express 5 (`backend/server.js`, CJS) + helmet, cors, rate-limit, zod, firebase-admin, MercadoPago SDK v3 | Endpoints: `GET /api/status`, `POST /api/checkout`, `POST /api/cloudinary/sign`, `POST /webhook` |
 | Pagos | MercadoPago Checkout Pro (redirección a `init_point`) | Entrega: solo “Retiro en Tienda” |
 | Calidad | ESLint 10 · **0 tests** · sin CI | 3 commits en el historial |
 
-**Flujo de datos actual (checkout):**
+**Flujo de datos actual (checkout blindado en Fase 2):**
 
 ```mermaid
 sequenceDiagram
@@ -24,14 +24,16 @@ sequenceDiagram
   participant B as Backend Express
   participant F as Firestore
   participant MP as MercadoPago
-  C->>B: POST /api/checkout {items, userId} (sin token)
-  B->>F: lee precio de cada producto
-  B->>MP: crea preferencia
-  B-->>C: init_point
+  C->>B: POST /api/checkout {items} + Authorization: Bearer <idToken>
+  B->>F: verifica token, lee precio/stock/isActive y crea orden "pendiente"
+  B->>MP: crea preferencia (external_reference = orderId)
+  B-->>C: {orderId, preferenceId, init_point}
   C->>MP: paga
-  MP-->>C: redirige a /pago/exito
-  C->>F: addDoc(orders, status "pagado") desde el NAVEGADOR
-  MP->>B: POST /webhook (responde 200 y no hace nada)
+  MP->>B: POST /webhook (firma HMAC x-signature)
+  B->>MP: Payment.get(paymentId)
+  B->>F: transacción: status "pagado" + descuento de stock
+  MP-->>C: redirige a /pago/exito?external_reference=orderId
+  C->>F: getDoc(orders/orderId) (solo lectura) y limpia carrito
 ```
 
 Tamaño: ~6.3k líneas (≈3.3k de CSS). Páginas grandes: `AdminInventory.jsx` (417), `Catalog.jsx` (336).
@@ -48,21 +50,21 @@ Tamaño: ~6.3k líneas (≈3.3k de CSS). Páginas grandes: `AdminInventory.jsx` 
 
 Semgrep no encontró secretos, XSS ni inyecciones. **Ojo: las reglas de la comunidad no detectan fallos de lógica de negocio.** Los fallos graves de abajo salen de revisar el código a mano.
 
-### 2.2 Revisión manual — CRÍTICOS
+### 2.2 Revisión manual — CRÍTICOS (Resueltos en Fase 2)
 
-1. **Cualquiera puede crear órdenes “pagadas” desde el cliente.** `CheckoutResult.jsx` (L23-69) escribe en `orders` con `status: 'pagado'` con solo entrar a `/pago/exito` con algo en el carrito. No se verifica el pago con MercadoPago. El `total` viene del parámetro `amount` de la URL o, si no está, de los precios del localStorage, que el usuario puede manipular.
-2. **El webhook no hace nada y deja pasar todo si falta el secreto.** `server.js` L205-219: si `MERCADOPAGO_WEBHOOK_SECRET` no existe, acepta cualquier petición. Ese secreto **no está en `backend/.env`**. La comparación del HMAC no es de tiempo constante (`===` en lugar de `crypto.timingSafeEqual`). La firma se arma con `req.body.data.id`; hay que confirmar en la documentación de MP si debe ser el `data.id` del query string.
-3. **`/admin/pedidos` no comprueba el rol.** `AdminOrders.jsx` hace `getDocs(collection(db,'orders'))` para cualquier visitante. La única barrera son las reglas de Firestore, que **no están versionadas** y no se pueden auditar desde aquí.
-4. **El rol se puede escalar si las reglas lo permiten.** `AuthContext.jsx` L39-49 crea `users/{uid}` desde el cliente. Si las reglas dejan que el usuario escriba su propio documento, puede ponerse `role: 'admin'`. `AdminInventory` y la `Navbar` solo protegen la ruta en el cliente.
-5. **`/api/checkout` sin autenticación.** El `userId` lo manda el cliente y no se verifica ningún Firebase ID token. Tampoco se comprueba `stock` ni `isActive`, ni hay un máximo de `quantity`.
+1. ✅ **[RESUELTO] Cualquiera podía crear órdenes “pagadas” desde el cliente.** `CheckoutResult.jsx` ahora es de solo lectura (`getDoc`) y solo limpia el carrito; la orden se crea en `/api/checkout` con estado `'pendiente'` y pasa a `'pagado'` únicamente en `/webhook` tras consultar el pago real en MercadoPago.
+2. ✅ **[RESUELTO] El webhook no hacía nada y dejaba pasar todo si faltaba el secreto.** `/webhook` ahora exige `MERCADOPAGO_WEBHOOK_SECRET`, valida el HMAC-SHA256 con `crypto.timingSafeEqual`, consulta `Payment.get` en MercadoPago y liquida la orden + descuenta stock en una transacción idempotente de Firestore.
+3. ✅ **[RESUELTO] `/admin/pedidos` no comprobaba el rol.** Se creó `<AdminRoute>` en `src/components/AdminRoute.jsx` y se aplicó tanto a `/admin/inventario` como a `/admin/pedidos` en `src/App.jsx`, respaldado por `firestore.rules`.
+4. ✅ **[RESUELTO] El rol se podía escalar si las reglas lo permitían.** `firestore.rules` obliga a crear `users/{uid}` con `role == 'customer'` e impide modificar o eliminar `role` desde el cliente.
+5. ✅ **[RESUELTO] `/api/checkout` sin autenticación.** Ahora exige `Authorization: Bearer <idToken>` verificado con `getAuth().verifyIdToken()`, agrupa ítems duplicados y valida existencia, `isActive === true`, `stock >= quantity` y `MAX_ITEM_QUANTITY`.
 
 ### 2.3 Revisión manual — ADVERTENCIAS
 
-- **Preset de Cloudinary sin firma y escrito en el código** (`AdminInventory.jsx` L100-101: `mr_rabbit_preset`, cloud `dtslotgcx`). Cualquiera puede subir archivos a esa cuenta.
-- **El checkout no funciona en local:** `backend/.env` no tiene `FIREBASE_PROJECT_ID / CLIENT_EMAIL / PRIVATE_KEY`, así que se ejecuta `admin.initializeApp()` sin credenciales y las lecturas de Firestore fallan fuera de GCP.
-- `process.on('uncaughtException')` registra el error pero no termina el proceso, que sigue corriendo en un estado inconsistente.
-- Zod 4: `parseResult.error.errors` probablemente sea `undefined` (en v4 se usa `.issues`).
-- Si Firestore falla, Catalog y ProductDetail muestran `MOCK_PRODUCTS`. Esos productos se pueden añadir al carrito, pero el checkout los rechaza (“Producto no encontrado”). ProductDetail además muestra productos inactivos.
+- ✅ **[RESUELTO] Preset de Cloudinary sin firma y escrito en el código:** reemplazado por subida firmada mediante `POST /api/cloudinary/sign` (requiere token Firebase + `role === 'admin'` en Firestore) hacia la carpeta `mr-rabbit/products`.
+- ⚠️ **El checkout y la firma de Cloudinary requieren variables en local:** completar `backend/.env` con `FIREBASE_PROJECT_ID / CLIENT_EMAIL / PRIVATE_KEY`, `MERCADOPAGO_WEBHOOK_SECRET` y `CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET` (ver `backend/.env.example`).
+- ✅ **[RESUELTO]** `process.on('uncaughtException')` ahora registra el error y termina el proceso con `process.exit(1)`.
+- ✅ **[RESUELTO]** Zod 4: se usa `parseResult.error.issues`.
+- ✅ **[RESUELTO]** `MOCK_PRODUCTS` quedó restringido exclusivamente a desarrollo (`import.meta.env.DEV`) en `Catalog.jsx` y `ProductDetail.jsx`, y `ProductDetail.jsx` bloquea productos con `isActive !== true`.
 
 ### 2.4 Dependencias (`npm audit --omit=dev`)
 
@@ -115,25 +117,25 @@ Todas tienen corrección disponible.
 ## 5. Recomendaciones priorizadas (antes de programar hoy)
 
 ### P0 — Bloqueantes (seguridad y dinero)
-1. **Mover la creación de órdenes al backend.** El webhook debe consultar el pago en MP (`Payment.get(data.id)`), comprobar `status === 'approved'` y el monto contra lo calculado en el servidor, y crear `orders` con firebase-admin. `CheckoutResult` solo debe *leer* el estado. Crear la orden como `pending` en `/api/checkout` y usar el `orderId` como `external_reference`.
-2. **Versionar y endurecer `firestore.rules`:** `orders` solo se crea desde el servidor y la lee su dueño o un admin; los usuarios no pueden escribir `role`; `products` solo lo escribe un admin. Mejor guardar el rol en *custom claims* que en un documento.
-3. **Autenticar `/api/checkout`** con `Authorization: Bearer <idToken>` + `admin.auth().verifyIdToken`. Validar `isActive`, `stock` y un máximo de `quantity`.
-4. **Webhook que rechace por defecto:** exigir `MERCADOPAGO_WEBHOOK_SECRET` en producción y usar `timingSafeEqual`.
-5. **Completar `backend/.env`** con las credenciales de Firebase Admin y el secreto del webhook.
-6. **`npm audit fix` en frontend y backend** (dos críticas; open redirect en react-router; zod directa).
+1. ✅ **[COMPLETADO] Mover la creación de órdenes al backend.** `/api/checkout` crea la orden como `'pendiente'` y pasa su ID en `external_reference`. `/webhook` consulta `Payment.get`, verifica `status === 'approved'`, moneda `MXN` y monto, marca la orden como `'pagado'` y descuenta stock en transacción. `CheckoutResult` solo lee el estado.
+2. ✅ **[COMPLETADO] Versionar y endurecer `firestore.rules`:** `orders` sin escritura desde cliente y lectura solo para dueño o admin; `users/{uid}` solo se crea con `role == 'customer'` y sin modificar `role`; `products` lectura pública y escritura solo admin.
+3. ✅ **[COMPLETADO] Autenticar `/api/checkout`** con `Authorization: Bearer <idToken>` + `getAuth().verifyIdToken`. Valida `isActive === true`, `stock >= quantity` y `MAX_ITEM_QUANTITY`.
+4. ✅ **[COMPLETADO] Webhook que rechace por defecto:** exige `MERCADOPAGO_WEBHOOK_SECRET` y verifica la firma HMAC con `crypto.timingSafeEqual`.
+5. ⚠️ **[ACCIÓN MANUAL EN ENTORNO] Completar `backend/.env`** con las credenciales de Firebase Admin (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`), `MERCADOPAGO_WEBHOOK_SECRET` y Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`). Plantilla actualizada en `backend/.env.example`.
+6. ⏳ **`npm audit fix` en frontend y backend** (pendiente si se decide actualizar dependencias con cambios mayores).
 
 ### P1 — Correcciones antes de nuevas funcionalidades
-7. Crear un `<AdminRoute>` común que verifique el rol y aplicarlo en `/admin/*`, incluido **AdminOrders**.
-8. Cambiar Cloudinary a subida firmada, con la firma generada en el backend.
-9. Quitar el fallback `MOCK_PRODUCTS` en producción y filtrar `isActive` en ProductDetail.
-10. `CartContext`: usar un inicializador perezoso en `useState` en lugar del efecto de carga. El botón “+” del carrito debe respetar el stock.
-11. `Login`: respetar `?redirect=carrito`.
-12. Reinstalar dependencias (`rm -rf node_modules && npm ci`) para arreglar los permisos de `.bin`. Añadir un bloque ESLint con `globals.node` para `backend/` y dejar el lint en 0.
-13. Arreglar el `.gitignore` (acotar a `*-adminsdk-*.json`, permitir `firebase.json` y `.vscode/mcp.json`, ignorar `.firebase/`). Borrar `npx` y `mi-proyecto/`.
+7. ✅ **[COMPLETADO]** Crear `<AdminRoute>` común que verifica el rol y aplicarlo en `/admin/inventario` y `/admin/pedidos`.
+8. ✅ **[COMPLETADO]** Cambiar Cloudinary a subida firmada (`POST /api/cloudinary/sign` protegido con token y rol admin).
+9. ✅ **[COMPLETADO]** Limitar el fallback `MOCK_PRODUCTS` a `import.meta.env.DEV` y bloquear productos con `isActive === false` en `ProductDetail.jsx`.
+10. ✅ **[COMPLETADO PARCIAL]** `CartContext`: usa inicializador perezoso en `useState`. (Pendiente validar tope de stock en el botón “+” dentro de `CartPage`).
+11. ✅ **[COMPLETADO]** `Login`: respeta `?redirect=` validando que sea una ruta interna relativa segura.
+12. ✅ **[COMPLETADO]** Permisos de `.bin` corregidos y bloque ESLint con `globals.node` para `backend/` (`npm run lint` en 0 errores).
+13. ✅ **[COMPLETADO]** `.gitignore` corregido (`*-adminsdk-*.json`, permite `firebase.json` y `.vscode/mcp.json`, ignora `.firebase/`) y archivo `npx` eliminado.
 
 ### P2 — Calidad y diseño
-14. Sistema de diseño: tokens → Tailwind v4 → shadcn por partes (empezar por el admin). Sustituir `alert()` por toasts.
-15. Tests mínimos: Vitest para `CartContext` y supertest para `/api/checkout` y `/webhook`.
-16. Guardar los logs de inventario en Firestore. Ahora viven en el estado local y se pierden al recargar; además el `setLogs` dentro de `runTransaction` se repite si la transacción reintenta.
-17. Backend: `start` script, terminar el proceso en `uncaughtException`, usar `.issues` de Zod, dividir `server.js` en rutas y servicios.
-18. Actualizar el README.
+14. ⏳ Sistema de diseño: tokens → Tailwind v4 → shadcn por partes (empezar por el admin). Sustituir `alert()` por toasts.
+15. ⏳ Tests mínimos: Vitest para `CartContext` y supertest para `/api/checkout` y `/webhook`.
+16. ⏳ Guardar los logs de inventario en Firestore. Ahora viven en el estado local y se pierden al recargar; además el `setLogs` dentro de `runTransaction` se repite si la transacción reintenta.
+17. ✅ **[COMPLETADO PARCIAL]** Backend: scripts `start`/`dev` añadidos, `process.exit(1)` en `uncaughtException` y `.issues` de Zod aplicado. (Pendiente dividir `server.js` en rutas y servicios).
+18. ⏳ Actualizar el README.

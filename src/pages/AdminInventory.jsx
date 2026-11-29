@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { db } from '../services/firebase';
+import { auth, db } from '../services/firebase';
 import { 
   collection, 
   addDoc, 
@@ -11,6 +11,41 @@ import {
   runTransaction 
 } from 'firebase/firestore';
 import './AdminInventory.css';
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+
+// Subida firmada: el backend (solo admins) genera la firma; el API secret nunca llega al navegador.
+async function uploadProductImage(file) {
+  if (!auth.currentUser) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+  const idToken = await auth.currentUser.getIdToken();
+
+  const signResponse = await fetch(`${BACKEND_URL}/api/cloudinary/sign`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${idToken}` }
+  });
+  if (!signResponse.ok) {
+    const errorData = await signResponse.json().catch(() => ({}));
+    throw new Error(errorData.error || `No se pudo firmar la subida (HTTP ${signResponse.status})`);
+  }
+  const { signature, timestamp, apiKey, cloudName, folder } = await signResponse.json();
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('api_key', apiKey);
+  formData.append('timestamp', String(timestamp));
+  formData.append('signature', signature);
+  formData.append('folder', folder);
+
+  const uploadResponse = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+    { method: 'POST', body: formData }
+  );
+  const data = await uploadResponse.json().catch(() => ({}));
+  if (!uploadResponse.ok || !data.secure_url) {
+    throw new Error(data.error?.message || `Fallo en Cloudinary (HTTP ${uploadResponse.status})`);
+  }
+  return data.secure_url;
+}
 
 function AdminInventory() {
   const { user } = useAuth();
@@ -94,19 +129,7 @@ function AdminInventory() {
     try {
       if (!imageFile) throw new Error("No se ha seleccionado ninguna imagen");
 
-      const formData = new FormData();
-      formData.append('file', imageFile);
-      formData.append('upload_preset', 'mr_rabbit_preset');
-      const cloudinaryUrl = import.meta.env.VITE_CLOUDINARY_URL || 'https://api.cloudinary.com/v1_1/dtslotgcx/image/upload';
-      const response = await fetch(cloudinaryUrl, {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) throw new Error("Fallo en Cloudinary");
-
-      const data = await response.json();
-      const publicUrl = data.secure_url;
+      const publicUrl = await uploadProductImage(imageFile);
 
       const createdProduct = {
         name: nameVal,
@@ -144,7 +167,7 @@ function AdminInventory() {
       setShowAddForm(false);
     } catch (error) {
       console.error("Error:", error);
-      alert("Ocurrió un error al subir la imagen. Verifica tu red.");
+      alert(`Ocurrió un error al guardar el producto.\n${error.message}`);
     } finally {
       setIsSubmittingForm(false);
     }

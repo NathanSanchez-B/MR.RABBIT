@@ -130,14 +130,15 @@ function Catalog() {
           });
         });
         
-        if (productsList.length === 0) {
+        // Los productos de ejemplo solo se usan en desarrollo; en producción nunca aparecen.
+        if (productsList.length === 0 && import.meta.env.DEV) {
           setProducts(MOCK_PRODUCTS);
         } else {
           setProducts(productsList);
         }
       } catch (err) {
-        console.error("Error al leer productos de Firestore (se usarán datos mock):", err);
-        setProducts(MOCK_PRODUCTS);
+        console.error("Error al leer productos de Firestore:", err);
+        setProducts(import.meta.env.DEV ? MOCK_PRODUCTS : []);
       } finally {
         setLoading(false);
       }

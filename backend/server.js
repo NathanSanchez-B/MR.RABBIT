@@ -17,6 +17,8 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 process.on('uncaughtException', (error) => {
   console.error('Uncaught Exception:', error);
+  // El estado del proceso ya no es confiable: terminar y dejar que el supervisor lo reinicie
+  process.exit(1);
 });
 
 // CSRF: la API no usa cookies ni sesiones. /api/checkout se autentica con un Bearer token
@@ -124,6 +126,45 @@ const requireAuth = async (req, res, next) => {
     return res.status(401).json({ error: 'Token de autenticación inválido' });
   }
 };
+
+// Exige que el usuario autenticado tenga role === 'admin' en users/{uid} (usar después de requireAuth)
+const requireAdmin = async (req, res, next) => {
+  try {
+    const userSnap = await db.collection('users').doc(req.user.uid).get();
+    if (!userSnap.exists || userSnap.data().role !== 'admin') {
+      return res.status(403).json({ error: 'Se requieren permisos de administrador' });
+    }
+    return next();
+  } catch (error) {
+    console.error('Error verificando rol de administrador:', error);
+    return res.status(500).json({ error: 'No se pudo verificar el rol del usuario' });
+  }
+};
+
+// Firma una subida a Cloudinary. El API secret nunca sale del servidor y la firma
+// solo es válida para la carpeta indicada y durante ~1 h (Cloudinary rechaza timestamps viejos).
+const CLOUDINARY_UPLOAD_FOLDER = 'mr-rabbit/products';
+
+app.post('/api/cloudinary/sign', requireAuth, requireAdmin, (req, res) => {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) {
+    console.error('Cloudinary no configurado: faltan CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET');
+    return res.status(500).json({ error: 'Subida de imágenes no configurada en el servidor' });
+  }
+
+  const timestamp = Math.round(Date.now() / 1000);
+  const folder = CLOUDINARY_UPLOAD_FOLDER;
+  // Firma oficial de Cloudinary: parámetros ordenados alfabéticamente + API secret, en SHA-1.
+  // SHA-1 aquí es un requisito del protocolo de Cloudinary (firma con secreto), no un hash de contraseñas.
+  const signature = crypto.createHash('sha1')
+    .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
+    .digest('hex');
+
+  res.set('Cache-Control', 'no-store');
+  return res.json({ signature, timestamp, apiKey, cloudName, folder });
+});
 
 app.post('/api/checkout', requireAuth, async (req, res) => {
   try {

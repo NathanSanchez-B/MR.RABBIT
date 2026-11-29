@@ -14,6 +14,10 @@ function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
+    // Los productos de ejemplo solo existen en desarrollo; en producción nunca se muestran.
+    const findDevFallback = () =>
+      import.meta.env.DEV ? MOCK_PRODUCTS.find((p) => p.productId === id) || null : null;
+
     const fetchProduct = async () => {
       setLoading(true);
       try {
@@ -21,22 +25,16 @@ function ProductDetail() {
         const docSnap = await getDoc(docRef);
         
         if (docSnap.exists()) {
-          setProduct({
-            productId: docSnap.id,
-            ...docSnap.data()
-          });
+          const data = docSnap.data();
+          // Productos pausados (o sin isActive explícito, igual que en el catálogo y el checkout)
+          // se tratan como inexistentes.
+          setProduct(data.isActive === true ? { productId: docSnap.id, ...data } : null);
         } else {
-          const fallbackProduct = MOCK_PRODUCTS.find((p) => p.productId === id);
-          if (fallbackProduct) {
-            setProduct(fallbackProduct);
-          }
+          setProduct(findDevFallback());
         }
       } catch (err) {
         console.error("Error al obtener detalles de producto desde Firestore:", err);
-        const fallbackProduct = MOCK_PRODUCTS.find((p) => p.productId === id);
-        if (fallbackProduct) {
-          setProduct(fallbackProduct);
-        }
+        setProduct(findDevFallback());
       } finally {
         setLoading(false);
       }
