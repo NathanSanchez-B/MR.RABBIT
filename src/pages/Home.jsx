@@ -16,7 +16,7 @@ import { useCart } from '../hooks/useCart';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MOCK_PRODUCTS } from './Catalog';
-import cruellaImg from '../assets/cruella.jpg';
+import HeroScene from '../components/HeroScene';
 import c2Img from '../assets/c2.jpg';
 import c3Img from '../assets/c3.jpg';
 import c4Img from '../assets/c4.jpg';
@@ -273,25 +273,20 @@ function Home() {
               <div
                 id="mr-rabbit-hero-scene"
                 data-scene-slot="hero-canvas"
-                className="relative mx-auto w-full max-w-md lg:max-w-none aspect-[4/3] sm:aspect-[5/4] rounded-3xl border border-zinc-200/90 bg-zinc-100 overflow-hidden shadow-xl"
+                className="relative mx-auto w-full max-w-md lg:max-w-none aspect-[4/3] sm:aspect-[5/4] rounded-3xl border border-purple-900/60 bg-[#1e0b2b] overflow-hidden shadow-xl"
               >
-                <img
-                  src={cruellaImg}
-                  alt="Conejo MR. RABBIT"
-                  loading="eager"
-                  className="h-full w-full object-cover object-center"
-                />
-                <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/40 bg-zinc-950/75 backdrop-blur-md p-4 text-white">
+                <HeroScene />
+                <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 rounded-2xl border border-white/30 bg-zinc-950/85 backdrop-blur-md p-4 text-white shadow-lg">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-purple-300 block">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#c084fc] block">
                         Fórmulas Exclusivas
                       </span>
-                      <p className="text-sm font-bold m-0">
+                      <p className="text-sm font-bold text-white m-0">
                         Clásica · Especial · Premium Botánica
                       </p>
                     </div>
-                    <Badge className="bg-emerald-500 text-zinc-950 font-bold hover:bg-emerald-500">
+                    <Badge className="bg-[#10b981] text-zinc-950 font-bold hover:bg-[#10b981] shrink-0">
                       Envío Gratis en Paquetes
                     </Badge>
                   </div>
