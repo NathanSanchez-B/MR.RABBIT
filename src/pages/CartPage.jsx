@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -127,7 +128,7 @@ function CartPage() {
                     className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 no-underline"
                   >
                     <img
-                      src={item.imageUrl}
+                      src={resolveProductImage(item)}
                       alt={item.name}
                       className="h-full w-full object-cover"
                     />

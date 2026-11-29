@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
@@ -159,7 +160,7 @@ function ProductDetail() {
         <div className="lg:col-span-6">
           <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-4">
             <img
-              src={product.imageUrl}
+              src={resolveProductImage(product)}
               alt={product.name}
               className="h-full w-full object-contain"
             />

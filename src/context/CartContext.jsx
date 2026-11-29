@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { createContext, useState, useEffect, useRef, useCallback } from 'react';
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -147,7 +148,7 @@ export function CartProvider({ children }) {
           name: product.name,
           price: product.price,
           stock: product.stock,
-          imageUrl: product.imageUrl,
+          imageUrl: resolveProductImage(product),
           category: product.category,
           petType: product.petType,
           freeShipping: Boolean(product.freeShipping),

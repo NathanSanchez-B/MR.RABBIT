@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { auth, db } from '../services/firebase';
@@ -974,7 +975,7 @@ function AdminInventory() {
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white p-1">
                                 <img
-                                  src={p.imageUrl}
+                                  src={resolveProductImage(p)}
                                   alt={p.name}
                                   className="h-full w-full object-contain"
                                 />
@@ -1012,7 +1013,7 @@ function AdminInventory() {
                         <div className="flex items-center gap-3">
                           <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                             <img
-                              src={selectedRestockProduct.imageUrl}
+                              src={resolveProductImage(selectedRestockProduct)}
                               alt={selectedRestockProduct.name}
                               className="h-full w-full object-contain"
                             />
@@ -1542,7 +1543,7 @@ function AdminInventory() {
                           {p.imageUrl && (
                             <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                               <img
-                                src={p.imageUrl}
+                                src={resolveProductImage(p)}
                                 alt={p.name}
                                 className="h-full w-full object-contain"
                               />

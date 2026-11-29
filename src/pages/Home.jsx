@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getDocs } from 'firebase/firestore';
@@ -490,7 +491,7 @@ function Home() {
                       className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                     >
                       <img
-                        src={product.imageUrl}
+                        src={resolveProductImage(product)}
                         alt={product.name}
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
@@ -748,7 +749,7 @@ function Home() {
                         className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                       >
                         <img
-                          src={bundle.imageUrl || conejinaEspecialImg}
+                          src={resolveProductImage(bundle.imageUrl || conejinaEspecialImg)}
                           alt={bundle.name}
                           loading="lazy"
                           className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
@@ -949,7 +950,7 @@ function Home() {
                       className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                     >
                       <img
-                        src={product.imageUrl}
+                        src={resolveProductImage(product)}
                         alt={product.name}
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"

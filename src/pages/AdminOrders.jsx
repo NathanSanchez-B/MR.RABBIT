@@ -1,3 +1,4 @@
+import { resolveProductImage } from "../utils/resolveImage";
 import { useEffect, useState } from 'react';
 import { db } from '../services/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -285,7 +286,7 @@ function AdminOrders() {
                                     <div className="flex items-start gap-3">
                                       {item.imageUrl && (
                                         <img
-                                          src={item.imageUrl}
+                                          src={resolveProductImage(item)}
                                           alt={item.name}
                                           className="product-row-thumb"
                                         />
