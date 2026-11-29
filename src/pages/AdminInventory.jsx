@@ -32,7 +32,6 @@ function AdminInventory() {
   // 1. Escucha en tiempo real de Firestore
   useEffect(() => {
     if (!user || user.role !== 'admin') {
-      setLoading(false);
       return;
     }
 

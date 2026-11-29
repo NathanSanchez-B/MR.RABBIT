@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
+import { auth } from '../services/firebase';
 import './CartPage.css';
 
 function CartPage() {
@@ -24,11 +25,26 @@ function CartPage() {
     setIsProcessing(true);
     try {
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+      if (!auth.currentUser) {
+        navigate('/login?redirect=carrito');
+        return;
+      }
+      // El backend identifica al comprador con este token (no con datos del body)
+      const idToken = await auth.currentUser.getIdToken();
       const response = await fetch(`${backendUrl}/api/checkout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: cartItems, userId: user.uid })
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          items: cartItems.map(({ productId, name, quantity }) => ({ productId, name, quantity }))
+        })
       });
+      if (response.status === 401) {
+        navigate('/login?redirect=carrito');
+        return;
+      }
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
@@ -41,7 +57,7 @@ function CartPage() {
       }
     } catch (e) {
       console.error('Error al conectar con el servidor:', e);
-      alert("Hubo un error al iniciar el proceso de pago.");
+      alert(`Hubo un error al iniciar el proceso de pago.\n${e.message}`);
     } finally {
       setIsProcessing(false);
     }

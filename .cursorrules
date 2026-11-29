@@ -1,0 +1,21 @@
+# Project Rules & Context Guidelines
+
+## 1. Sequential Reasoning / Architecture Planning
+- **Antes de proponer o implementar cambios de arquitectura**, utiliza razonamiento secuencial estructurado (`sequential-thinking`).
+- Desglosa los problemas complejos en hipótesis, dependencias, trade-offs y pasos de ejecución antes de tocar código estructural.
+- Documenta las decisiones clave y los posibles impactos colaterales.
+
+## 2. UI & Components
+- **Para cualquier interfaz o componente de UI**, consulta y prioriza el catálogo y patrones de componentes de **shadcn/ui** (`shadcn@latest mcp` / docs oficiales).
+- Mantén consistencia en el diseño, accesibilidad (a11y) y personalización vía Tailwind CSS / componentes modulares.
+
+## 3. Seguridad & SAST
+- **Valida vulnerabilidades y buenas prácticas de seguridad con Semgrep** (`semgrep-mcp` o `semgrep scan`).
+- Ejecuta auditorías estáticas preventivas antes de dar por finalizados cambios significativos o nuevas rutas/endpoints de entrada de datos.
+
+## 4. Contexto del Repositorio
+- Para recopilar y auditar el contexto completo del repositorio de forma compacta, apóyate en `repomix` (`npx repomix`).
+
+## 5. Firebase CLI / MCP
+- Puedes usar las herramientas de **Firebase CLI / MCP** (servidor `firebase`, sesión ya iniciada) para validar reglas (Firestore/Storage) y consultar el proyecto **mr-rabbit-web**.
+- Valida las reglas antes de desplegarlas y no ejecutes despliegues sin confirmación del usuario.

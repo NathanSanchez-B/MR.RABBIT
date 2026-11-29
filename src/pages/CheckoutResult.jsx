@@ -1,72 +1,55 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link, useLocation } from 'react-router-dom';
+import { doc, getDoc } from 'firebase/firestore';
 import { useCart } from '../hooks/useCart';
-import { db, auth } from '../services/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth } from '../hooks/useAuth';
+import { db } from '../services/firebase';
 import './CheckoutResult.css';
 
 function CheckoutResult() {
-  const { cartItems, clearCart, cartTotal } = useCart();
+  const { clearCart } = useCart();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const hasSavedOrder = useRef(false);
+  const [order, setOrder] = useState(null);
+  const cartCleared = useRef(false);
 
   const path = location.pathname;
   let status = 'pendiente';
   if (path.includes('exito')) status = 'exito';
   if (path.includes('fallo')) status = 'fallo';
 
-  // Obtener preference_id de MercadoPago o prefId
-  const prefId = searchParams.get('preference_id') || searchParams.get('prefId') || 'pref_mp_default123';
-  const amount = searchParams.get('amount') || '0.00';
+  // La orden la crea el backend; el external_reference de MercadoPago es su ID.
+  const orderId = searchParams.get('external_reference');
+  const prefId = orderId || searchParams.get('preference_id') || 'No disponible';
+  const amount = order?.total ?? 0;
+  // El estado confiable es el de Firestore (lo actualiza el webhook), no el de la URL.
+  const isConfirmed = order?.status === 'pagado';
+  const orderStatusLabel = !orderId
+    ? 'No disponible'
+    : !order ? 'Consultando...' : isConfirmed ? 'Pagado (confirmado)' : 'En confirmación';
 
+  // Se limpia el carrito cuando MercadoPago regresó con éxito o la orden ya figura pagada.
   useEffect(() => {
-    const saveOrderToFirestore = async () => {
-      // Guardar si el pago fue aprobado, está pendiente (típico en pruebas/sandbox de MercadoPago) y hay productos en el carrito.
-      const shouldSave = (status === 'exito' || status === 'pendiente') && cartItems.length > 0 && !hasSavedOrder.current;
+    if ((status === 'exito' || isConfirmed) && !cartCleared.current) {
+      cartCleared.current = true;
+      clearCart();
+    }
+  }, [status, isConfirmed, clearCart]);
 
-      if (shouldSave) {
-        hasSavedOrder.current = true;
-        try {
-          // Evaluar si amount es un número válido (incluyendo 0 de prueba)
-          const rawAmount = searchParams.get('amount');
-          const totalAmount = (rawAmount !== null && !isNaN(parseFloat(rawAmount)))
-            ? parseFloat(rawAmount)
-            : (cartTotal || 0);
-
-          const orderData = {
-            preferenceId: prefId,
-            total: Number(totalAmount),
-            cart: cartItems.map(item => ({
-              productId: item.productId,
-              name: item.name,
-              price: Number(item.price),
-              quantity: Number(item.quantity),
-              imageUrl: item.imageUrl || '',
-              category: item.category || '',
-              petType: item.petType || ''
-            })),
-            status: status === 'exito' ? 'pagado' : 'pendiente',
-            metodoEntrega: 'Retiro en Tienda',
-            createdAt: serverTimestamp(),
-            userId: auth.currentUser?.uid || 'guest',
-            clientEmail: auth.currentUser?.email || 'No registrado',
-            clientPhone: auth.currentUser?.phoneNumber || 'No registrado'
-          };
-
-          await addDoc(collection(db, 'orders'), orderData);
-          
-          // Limpiar el carrito únicamente DESPUÉS de guardar con éxito la orden
-          clearCart();
-        } catch (error) {
-          console.error('[CheckoutResult] Error al registrar la orden en Firestore:', error);
-          alert('Hubo un problema al registrar tu compra en la base de datos. Guarda tu número de referencia para la recogida.');
-        }
-      }
+  // Lectura (solo lectura) de la orden para mostrar datos confiables del servidor.
+  useEffect(() => {
+    if (!orderId || !user) return;
+    let cancelled = false;
+    getDoc(doc(db, 'orders', orderId))
+      .then((snap) => {
+        if (!cancelled && snap.exists()) setOrder(snap.data());
+      })
+      .catch((err) => console.error('[CheckoutResult] No se pudo leer la orden:', err));
+    return () => {
+      cancelled = true;
     };
-
-    saveOrderToFirestore();
-  }, [status, cartItems, prefId, amount, cartTotal, clearCart]);
+  }, [orderId, user]);
 
   return (
     <main className="result-container">
@@ -78,12 +61,18 @@ function CheckoutResult() {
             </svg>
             <h2>Pago aprobado</h2>
             <p className="result-message">
-              El pago ha sido procesado de forma segura y tu pedido está registrado en el sistema.
+              {isConfirmed
+                ? 'El pago fue confirmado por MercadoPago y tu pedido está registrado en el sistema.'
+                : 'MercadoPago aprobó tu pago. Estamos terminando de confirmarlo; tu pedido aparecerá como pagado en unos momentos.'}
             </p>
             <div className="receipt-details">
               <div className="receipt-row">
                 <span>Referencia:</span>
                 <code>{prefId}</code>
+              </div>
+              <div className="receipt-row">
+                <span>Estado del pedido:</span>
+                <strong>{orderStatusLabel}</strong>
               </div>
               <div className="receipt-row">
                 <span>Total pagado:</span>
@@ -147,6 +136,10 @@ function CheckoutResult() {
               <div className="receipt-row">
                 <span>Referencia:</span>
                 <code>{prefId}</code>
+              </div>
+              <div className="receipt-row">
+                <span>Estado del pedido:</span>
+                <strong>{orderStatusLabel}</strong>
               </div>
               <div className="receipt-row">
                 <span>Total estimado:</span>

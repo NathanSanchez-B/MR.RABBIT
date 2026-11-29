@@ -3,9 +3,11 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const { MercadoPagoConfig, Preference } = require('mercadopago');
-const admin = require('firebase-admin');
-const { getFirestore } = require('firebase-admin/firestore');
+const { MercadoPagoConfig, Preference, Payment } = require('mercadopago');
+// firebase-admin v14 solo expone la API modular (admin.auth() / admin.credential ya no existen)
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { z } = require('zod');
 const crypto = require('crypto');
 
@@ -17,21 +19,26 @@ process.on('uncaughtException', (error) => {
   console.error('Uncaught Exception:', error);
 });
 
+// CSRF: la API no usa cookies ni sesiones. /api/checkout se autentica con un Bearer token
+// en un header (un sitio ajeno no puede añadirlo) y /webhook con una firma HMAC.
+// nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 const app = express();
 const PORT = process.env.PORT || 4000;
+const MAX_ITEM_QUANTITY = 20;
 
 // Initialize Firebase Admin (Required for price validation)
 try {
   if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
-    admin.initializeApp({
-      credential: admin.credential.cert({
+    initializeApp({
+      credential: cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
         privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
       }),
     });
   } else {
-    admin.initializeApp();
+    console.warn('Credenciales de Firebase Admin incompletas: usando Application Default Credentials');
+    initializeApp();
   }
 } catch (error) {
   console.error('Error inicializando Firebase Admin SDK:', error);
@@ -75,8 +82,7 @@ app.use(cors({
       return callback(new Error('Acceso no permitido por CORS'));
     }
   },
-  methods: ['GET', 'POST'],
-  credentials: true
+  methods: ['GET', 'POST']
 }));
 
 app.use(express.json());
@@ -94,127 +100,255 @@ app.get('/api/status', (req, res) => {
   res.json({ status: 'online', timestamp: new Date().toISOString(), service: 'MR. RABBIT Backend' });
 });
 
-// Esquema de validación para el checkout
+// Esquema de validación para el checkout (el usuario sale del ID token, no del body)
 const checkoutSchema = z.object({
-  userId: z.string().min(1).default('guest'),
   items: z.array(z.object({
-    productId: z.string().min(1),
-    name: z.string().min(1),
-    quantity: z.number().int().min(1),
-    price: z.number().optional()
-  })).min(1, 'El carrito está vacío')
+    productId: z.string().min(1).max(128),
+    name: z.string().max(300).optional(),
+    quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY)
+  })).min(1, 'El carrito está vacío').max(50)
 });
 
-app.post('/api/checkout', async (req, res) => {
+// Verifica el Firebase ID Token enviado en Authorization: Bearer <token>
+const requireAuth = async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  const match = header.match(/^Bearer (.+)$/);
+  if (!match) {
+    return res.status(401).json({ error: 'Autenticación requerida' });
+  }
+  try {
+    req.user = await getAuth().verifyIdToken(match[1]);
+    return next();
+  } catch (error) {
+    console.error('ID token inválido:', error.code || error.message);
+    return res.status(401).json({ error: 'Token de autenticación inválido' });
+  }
+};
+
+app.post('/api/checkout', requireAuth, async (req, res) => {
   try {
     const parseResult = checkoutSchema.safeParse(req.body);
     if (!parseResult.success) {
-      return res.status(400).json({ error: 'Datos de carrito inválidos', details: parseResult.error.errors });
+      return res.status(400).json({ error: 'Datos de carrito inválidos', details: parseResult.error.issues });
     }
 
-    const { items, userId } = parseResult.data;
+    // Agrupar productos repetidos para validar el stock sobre la cantidad total
+    const quantities = new Map();
+    for (const item of parseResult.data.items) {
+      quantities.set(item.productId, (quantities.get(item.productId) || 0) + item.quantity);
+    }
 
-    // VALIDACIÓN DE PRECIOS CONTRA FIRESTORE
+    // VALIDACIÓN DE PRECIO, ESTADO Y STOCK CONTRA FIRESTORE
     const formattedItems = [];
-    for (const item of items) {
-      const productRef = db.collection('products').doc(item.productId);
-      const productSnap = await productRef.get();
+    const cart = [];
+    let total = 0;
+    for (const [productId, quantity] of quantities) {
+      const productSnap = await db.collection('products').doc(productId).get();
 
       if (!productSnap.exists) {
-        return res.status(400).json({ error: `Producto no encontrado: ${item.name}` });
+        return res.status(400).json({ error: `Producto no encontrado: ${productId}` });
       }
 
       const productData = productSnap.data();
-      const realPrice = Number(productData.price);
+      if (productData.isActive !== true) {
+        return res.status(400).json({ error: `Producto no disponible: ${productData.name}` });
+      }
+      if (!Number.isFinite(Number(productData.stock)) || Number(productData.stock) < quantity) {
+        return res.status(400).json({ error: `Stock insuficiente para: ${productData.name}` });
+      }
 
+      const realPrice = Number(productData.price);
+      if (!Number.isFinite(realPrice) || realPrice < 0) {
+        return res.status(400).json({ error: `Precio inválido para: ${productData.name}` });
+      }
+
+      total += realPrice * quantity;
       formattedItems.push({
-        id: item.productId,
-        title: productData.name, 
-        quantity: item.quantity,
+        id: productId,
+        title: productData.name,
+        quantity,
         unit_price: realPrice,
         currency_id: 'MXN'
       });
+      cart.push({
+        productId,
+        name: productData.name,
+        price: realPrice,
+        quantity,
+        imageUrl: productData.imageUrl || '',
+        category: productData.category || '',
+        petType: productData.petType || ''
+      });
     }
 
-    const preference = new Preference(mpClient);
-    const frontendBaseUrl = (process.env.FRONTEND_URL || 'https://mrrabbitmexico.com.mx').replace(/\/$/, '');
-
-    const preferencePayload = {
-      items: formattedItems,
-      back_urls: {
-        success: `${frontendBaseUrl}/pago/exito`,
-        failure: `${frontendBaseUrl}/pago/fallo`,
-        pending: `${frontendBaseUrl}/pago/pendiente`
-      },
-      external_reference: `order_${Date.now()}_${userId}`
-    };
-
-    if (process.env.NOTIFICATION_URL) {
-      preferencePayload.notification_url = process.env.NOTIFICATION_URL;
-    } else if (process.env.NODE_ENV === 'production') {
-      preferencePayload.notification_url = `${process.env.BACKEND_URL || 'https://mrrabbitmexico.com.mx'}/webhook`;
-    }
-
-    if (frontendBaseUrl.startsWith('https://')) {
-      preferencePayload.auto_return = 'approved';
-    }
-
-    const response = await preference.create({ body: preferencePayload });
-
-    res.json({
-      preferenceId: response.id,
-      init_point: response.init_point
+    // Crear la orden 'pendiente' ANTES de generar el pago; su ID es el external_reference
+    const orderRef = db.collection('orders').doc();
+    await orderRef.set({
+      userId: req.user.uid,
+      clientEmail: req.user.email || 'No registrado',
+      clientPhone: req.user.phone_number || 'No registrado',
+      cart,
+      total: Math.round(total * 100) / 100,
+      status: 'pendiente',
+      metodoEntrega: 'Retiro en Tienda',
+      createdAt: FieldValue.serverTimestamp()
     });
 
+    try {
+      const preference = new Preference(mpClient);
+      const frontendBaseUrl = (process.env.FRONTEND_URL || 'https://mrrabbitmexico.com.mx').replace(/\/$/, '');
+
+      const preferencePayload = {
+        items: formattedItems,
+        back_urls: {
+          success: `${frontendBaseUrl}/pago/exito`,
+          failure: `${frontendBaseUrl}/pago/fallo`,
+          pending: `${frontendBaseUrl}/pago/pendiente`
+        },
+        external_reference: orderRef.id
+      };
+
+      if (process.env.NOTIFICATION_URL) {
+        preferencePayload.notification_url = process.env.NOTIFICATION_URL;
+      } else if (process.env.NODE_ENV === 'production') {
+        preferencePayload.notification_url = `${process.env.BACKEND_URL || 'https://mrrabbitmexico.com.mx'}/webhook`;
+      }
+
+      if (frontendBaseUrl.startsWith('https://')) {
+        preferencePayload.auto_return = 'approved';
+      }
+
+      const response = await preference.create({ body: preferencePayload });
+      await orderRef.update({ preferenceId: response.id });
+
+      return res.json({
+        orderId: orderRef.id,
+        preferenceId: response.id,
+        init_point: response.init_point
+      });
+    } catch (prefError) {
+      // No dejar órdenes huérfanas si no se pudo crear la preferencia de pago
+      await orderRef.delete().catch(() => {});
+      throw prefError;
+    }
   } catch (error) {
     console.error('Error en /api/checkout:', error);
     res.status(500).json({ error: 'Error interno al generar la preferencia de pago.' });
   }
 });
 
-// Validación de firma de Webhook de MercadoPago
+// Validación de firma de Webhook de MercadoPago (exige MERCADOPAGO_WEBHOOK_SECRET)
 const verifySignature = (req) => {
   const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
   if (!secret) return false;
 
   const signatureHeader = req.headers['x-signature'];
   const requestId = req.headers['x-request-id'];
+  if (typeof signatureHeader !== 'string' || typeof requestId !== 'string') return false;
 
-  if (!signatureHeader || !requestId) return false;
-
-  const parts = signatureHeader.split(',');
   let ts, v1;
-  parts.forEach(part => {
+  signatureHeader.split(',').forEach(part => {
     const [key, value] = part.split('=');
     if (key && value) {
       if (key.trim() === 'ts') ts = value.trim();
       if (key.trim() === 'v1') v1 = value.trim();
     }
   });
-
   if (!ts || !v1) return false;
 
-  const manifest = `id:${req.body.data?.id};request-id:${requestId};ts:${ts};`;
-  const hmac = crypto.createHmac('sha256', secret);
-  hmac.update(manifest);
-  const digest = hmac.digest('hex');
+  // MercadoPago firma con el data.id de la query string (en minúsculas si es alfanumérico)
+  const rawDataId = req.query['data.id'] ?? req.body?.data?.id;
+  if (rawDataId === undefined || rawDataId === null) return false;
+  const dataId = String(rawDataId).toLowerCase();
 
-  return digest === v1;
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest();
+
+  if (!/^[0-9a-f]{64}$/i.test(v1)) return false;
+  const received = Buffer.from(v1, 'hex');
+  return received.length === expected.length && crypto.timingSafeEqual(received, expected);
 };
 
-app.post('/webhook', (req, res) => {
+// Marca la orden como pagada y descuenta stock de forma atómica e idempotente.
+// Devuelve un código de resultado para registrar qué ocurrió.
+const settleApprovedPayment = async (orderId, payment) => {
+  const orderRef = db.collection('orders').doc(orderId);
+  return db.runTransaction(async (tx) => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists) return 'order_not_found';
+
+    const order = orderSnap.data();
+    if (order.status === 'pagado') return 'already_paid'; // idempotencia ante reintentos del webhook
+
+    const paidAmount = Number(payment.transaction_amount);
+    if (payment.currency_id !== 'MXN' || !(paidAmount + 0.001 >= Number(order.total))) {
+      // No se marca como pagada: queda señalada para revisión manual
+      tx.update(orderRef, {
+        paymentIssue: 'monto_o_moneda_no_coincide',
+        paymentId: String(payment.id),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return 'amount_mismatch';
+    }
+
+    // Todas las lecturas antes de las escrituras
+    const productRefs = order.cart.map(item => db.collection('products').doc(item.productId));
+    const productSnaps = await Promise.all(productRefs.map(ref => tx.get(ref)));
+
+    let stockIssue = false;
+    productSnaps.forEach((snap, index) => {
+      const quantity = order.cart[index].quantity;
+      const currentStock = snap.exists ? Number(snap.data().stock) || 0 : 0;
+      if (currentStock < quantity) stockIssue = true;
+      if (snap.exists) {
+        tx.update(productRefs[index], { stock: Math.max(0, currentStock - quantity) });
+      }
+    });
+
+    tx.update(orderRef, {
+      status: 'pagado',
+      paymentId: String(payment.id),
+      paidAt: FieldValue.serverTimestamp(),
+      ...(stockIssue ? { stockIssue: true } : {})
+    });
+    return 'paid';
+  });
+};
+
+app.post('/webhook', async (req, res) => {
   try {
-    if (process.env.MERCADOPAGO_WEBHOOK_SECRET) {
-      const isValid = verifySignature(req);
-      if (!isValid) {
-        console.error('Firma de webhook inválida');
-        return res.status(403).json({ error: 'Firma inválida' });
+    if (!process.env.MERCADOPAGO_WEBHOOK_SECRET) {
+      console.error('MERCADOPAGO_WEBHOOK_SECRET no configurado: webhook rechazado');
+      return res.status(500).json({ error: 'Webhook no configurado' });
+    }
+    if (!verifySignature(req)) {
+      console.error('Firma de webhook inválida');
+      return res.status(403).json({ error: 'Firma inválida' });
+    }
+
+    const type = req.body?.type || req.query.type || req.query.topic;
+    if (type !== 'payment') {
+      return res.status(200).send('OK'); // otros eventos no requieren acción
+    }
+
+    const paymentId = String(req.query['data.id'] ?? req.body?.data?.id ?? '');
+    if (!/^\d{1,30}$/.test(paymentId)) {
+      return res.status(400).json({ error: 'ID de pago inválido' });
+    }
+
+    // Se consulta el pago real a MercadoPago; nunca se confía en el cuerpo del webhook
+    const payment = await new Payment(mpClient).get({ id: paymentId });
+
+    if (payment.status === 'approved' && payment.external_reference) {
+      const result = await settleApprovedPayment(String(payment.external_reference), payment);
+      if (result !== 'paid' && result !== 'already_paid') {
+        console.error(`Webhook: pago ${paymentId} no aplicado (${result}) para la orden ${payment.external_reference}`);
       }
     }
     res.status(200).send('OK');
   } catch (error) {
     console.error('Error en /webhook:', error);
-    res.status(500).send('Error');
+    res.status(500).send('Error'); // MercadoPago reintentará
   }
 });
 
@@ -222,6 +356,7 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' });
 });
 
+// eslint-disable-next-line no-unused-vars -- Express requiere 4 argumentos para el manejador de errores
 app.use((err, req, res, next) => {
   console.error('Error global:', err.stack);
   res.status(500).json({ error: 'Error interno del servidor' });

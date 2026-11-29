@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import AdminRoute from './components/AdminRoute';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
@@ -36,8 +37,8 @@ function App() {
               <Route path="/cuidados" element={<CareGuide />} />
               <Route path="/login" element={<Login />} />
               <Route path="/registro" element={<Register />} />
-              <Route path="/admin/inventario" element={<AdminInventory />} />
-              <Route path="/admin/pedidos" element={<AdminOrders />} />
+              <Route path="/admin/inventario" element={<AdminRoute><AdminInventory /></AdminRoute>} />
+              <Route path="/admin/pedidos" element={<AdminRoute><AdminOrders /></AdminRoute>} />
               
               {/* Resultados de pago (MercadoPago) */}
               <Route path="/pago/exito" element={<CheckoutResult />} />

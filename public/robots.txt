@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mrrabbitmexico.com.mx/sitemap.xml

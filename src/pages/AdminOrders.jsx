@@ -50,9 +50,11 @@ function AdminOrders() {
     });
   };
 
-  // Calcular métricas generales rápidas
-  const totalRevenue = orders.reduce((acc, order) => acc + (order.total || 0), 0);
+  // Calcular métricas generales rápidas (el backend crea órdenes 'pendiente'; solo cuentan las pagadas)
+  const paidOrders = orders.filter(order => order.status === 'pagado');
+  const totalRevenue = paidOrders.reduce((acc, order) => acc + (order.total || 0), 0);
   const ordersCount = orders.length;
+  const paidOrdersCount = paidOrders.length;
 
   return (
     <main className="admin-orders-container">
@@ -74,7 +76,7 @@ function AdminOrders() {
           </div>
           <div className="metric-card">
             <span className="metric-title">Órdenes Pagadas</span>
-            <span className="metric-value">{ordersCount}</span>
+            <span className="metric-value">{paidOrdersCount} / {ordersCount}</span>
           </div>
           <div className="metric-card">
             <span className="metric-title">Método de Entrega</span>

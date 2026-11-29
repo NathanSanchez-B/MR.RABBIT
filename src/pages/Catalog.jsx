@@ -146,12 +146,15 @@ function Catalog() {
     fetchProducts();
   }, []);
   
-  useEffect(() => {
+  // Sincroniza filtros con la URL durante el render (sin efecto)
+  const [prevSearchParams, setPrevSearchParams] = useState(searchParams);
+  if (prevSearchParams !== searchParams) {
+    setPrevSearchParams(searchParams);
     const petParam = searchParams.get('petType');
     if (petParam) setSelectedPet(petParam);
     const catParam = searchParams.get('category');
     if (catParam) setSelectedCategory(catParam);
-  }, [searchParams]);
+  }
 
   const handlePetFilterChange = (pet) => {
     setSelectedPet(pet);

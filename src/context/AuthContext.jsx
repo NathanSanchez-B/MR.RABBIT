@@ -7,6 +7,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../services/firebase';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
@@ -72,26 +73,20 @@ export function AuthProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  // Inicio de sesión usando ventana emergente de Google
+  // Inicio de sesión usando ventana emergente de Google.
+  // No se toca `loading`: el Provider oculta a sus hijos mientras carga, y hacerlo aquí
+  // desmontaría el Router a mitad del login (la navegación posterior se perdería).
+  // `onAuthStateChanged` actualiza `user` (con su rol) en cuanto termina el popup.
   const loginWithGoogle = async () => {
-    setLoading(true);
-    try {
-      const userCredential = await signInWithPopup(auth, googleProvider);
-      return userCredential.user;
-    } catch (err) {
-      setLoading(false);
-      throw err;
-    }
+    const userCredential = await signInWithPopup(auth, googleProvider);
+    return userCredential.user;
   };
 
   const logout = async () => {
-    setLoading(true);
     try {
       await signOut(auth);
     } catch (err) {
       console.error("Error al cerrar sesión:", err);
-    } finally {
-      setLoading(false);
     }
   };
 

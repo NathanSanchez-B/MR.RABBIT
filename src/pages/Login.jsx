@@ -1,43 +1,49 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { db } from '../services/firebase';
-import { doc, getDoc } from 'firebase/firestore';
 import logo from '../assets/Logo.png';
 import './Login.css';
 
+// Solo rutas internas relativas: segmentos [A-Za-z0-9_-] separados por una única "/".
+// Rechaza esquemas (https:), dominios protocol-relative (//evil.com), "\", "..", query y hash.
+const SAFE_REDIRECT_PATTERN = /^\/?[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/;
+
+function getSafeRedirect(rawRedirect) {
+  if (typeof rawRedirect !== 'string' || rawRedirect.length > 200) return null;
+  if (!SAFE_REDIRECT_PATTERN.test(rawRedirect)) return null;
+  const path = `/${rawRedirect.replace(/^\//, '')}`;
+  return path === '/login' ? null : path;
+}
+
 function Login() {
-  const { loginWithGoogle } = useAuth();
+  const { user, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const redirectTo = getSafeRedirect(searchParams.get('redirect'));
+
+  // Navega cuando AuthContext ya resolvió el perfil (incluido el rol desde Firestore).
+  // También cubre a un usuario que ya tenía sesión y entra a /login?redirect=...
+  useEffect(() => {
+    if (!user) return;
+    const fallback = user.role === 'admin' ? '/admin/inventario' : '/catalogo';
+    navigate(redirectTo || fallback, { replace: true });
+  }, [user, redirectTo, navigate]);
 
   const handleGoogleLogin = async () => {
     setIsSubmitting(true);
     setError('');
-    
-    try {
-      const firebaseUser = await loginWithGoogle();
-      
-      const userDocRef = doc(db, 'users', firebaseUser.uid);
-      const userDocSnap = await getDoc(userDocRef);
-      
-      let role = 'customer';
-      if (userDocSnap.exists()) {
-        role = userDocSnap.data().role || 'customer';
-      }
 
-      if (role === 'admin') {
-        navigate('/admin/inventario');
-      } else {
-        navigate('/catalogo');
-      }
+    try {
+      await loginWithGoogle();
+      // La redirección la hace el efecto de arriba cuando `user` se actualiza.
     } catch (err) {
       console.error("Error en autenticación con Google:", err);
       if (err.code !== 'auth/popup-closed-by-user') {
         setError(`Error de Autenticación (${err.code || 'código desconocido'}): ${err.message}`);
       }
-    } finally {
       setIsSubmitting(false);
     }
   };

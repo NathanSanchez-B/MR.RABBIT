@@ -1,21 +1,21 @@
 import { createContext, useState, useEffect } from 'react';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const CartContext = createContext();
 
 export function CartProvider({ children }) {
-  const [cartItems, setCartItems] = useState([]);
-
-  // Cargar el carrito desde localStorage al montar el componente
-  useEffect(() => {
+  // Cargar el carrito desde localStorage en el estado inicial
+  const [cartItems, setCartItems] = useState(() => {
     const savedCart = localStorage.getItem('mr_rabbit_cart');
     if (savedCart) {
       try {
-        setCartItems(JSON.parse(savedCart));
+        return JSON.parse(savedCart);
       } catch (e) {
         console.error("Error al cargar el carrito del localStorage", e);
       }
     }
-  }, []);
+    return [];
+  });
 
   // Guardar el carrito en localStorage cada vez que cambia
   useEffect(() => {
