@@ -13,7 +13,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import logo from '../assets/Logo.png';
+import logo from '../assets/logo.png';
 
 const WHATSAPP_URL =
   'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20sobre%20sus%20productos.';
@@ -92,46 +92,52 @@ function Navbar() {
     };
   }, []);
 
-  const isCatalogActive = location.pathname.startsWith('/catalogo') || location.pathname.startsWith('/producto');
+  const isCatalogActive =
+    location.pathname.startsWith('/catalogo') || location.pathname.startsWith('/producto');
   const isCareActive = location.pathname.startsWith('/cuidados');
 
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-50 w-full border-b border-zinc-200/80 bg-white/95 backdrop-blur-md"
+      className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#09090b] text-white backdrop-blur-md"
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Marca */}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Marca con logo integrado directamente sin recuadro */}
         <NavLink
           to="/"
           onClick={closeAll}
-          className="flex items-center gap-2.5 text-zinc-950 no-underline focus-visible:outline-none"
+          className="flex shrink-0 items-center gap-2.5 text-white no-underline focus-visible:outline-none"
         >
-          <div className="flex size-10 items-center justify-center rounded-xl bg-zinc-950 p-1.5 shadow-xs">
-            <img src={logo} alt="MR. RABBIT Logo" className="h-full w-auto object-contain" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-base font-extrabold tracking-tight leading-none text-zinc-950">
+          <img
+            src={logo}
+            alt="MR. RABBIT Logo"
+            className="h-9 w-auto shrink-0 object-contain"
+          />
+          <div className="flex flex-col whitespace-nowrap">
+            <span className="text-base font-black tracking-tight leading-none text-white">
               MR. RABBIT
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#c084fc]">
               Nutrición Especializada
             </span>
           </div>
         </NavLink>
 
-        {/* Navegación Desktop (Orden exacto de 5 pestañas principales) */}
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Navegación principal">
+        {/* Navegación Desktop en una sola línea */}
+        <nav
+          className="hidden lg:flex items-center gap-1 whitespace-nowrap"
+          aria-label="Navegación principal"
+        >
           {/* 1. Inicio */}
           <NavLink
             to="/"
             end
             onClick={closeAll}
             className={({ isActive }) =>
-              `px-3.5 py-2 rounded-lg text-sm font-semibold no-underline transition-colors ${
+              `px-3 py-2 rounded-full text-sm font-semibold whitespace-nowrap no-underline transition-colors ${
                 isActive
-                  ? 'text-primary bg-purple-50/90'
-                  : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70'
+                  ? 'bg-[#8e22bb] text-white'
+                  : 'text-zinc-200 hover:text-white hover:bg-white/10'
               }`
             }
           >
@@ -143,10 +149,10 @@ function Navbar() {
             to="/quienes-somos"
             onClick={closeAll}
             className={({ isActive }) =>
-              `px-3.5 py-2 rounded-lg text-sm font-semibold no-underline transition-colors ${
+              `px-3 py-2 rounded-full text-sm font-semibold whitespace-nowrap no-underline transition-colors ${
                 isActive
-                  ? 'text-primary bg-purple-50/90'
-                  : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70'
+                  ? 'bg-[#8e22bb] text-white'
+                  : 'text-zinc-200 hover:text-white hover:bg-white/10'
               }`
             }
           >
@@ -163,10 +169,10 @@ function Navbar() {
               <Link
                 to="/catalogo"
                 onClick={closeAll}
-                className={`pl-3.5 pr-1.5 py-2 rounded-l-lg text-sm font-semibold no-underline transition-colors ${
+                className={`pl-3 pr-1.5 py-2 rounded-l-full text-sm font-semibold whitespace-nowrap no-underline transition-colors ${
                   isCatalogActive
-                    ? 'text-primary bg-purple-50/90'
-                    : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70'
+                    ? 'bg-[#8e22bb] text-white'
+                    : 'text-zinc-200 hover:text-white hover:bg-white/10'
                 }`}
               >
                 Catálogo
@@ -178,10 +184,10 @@ function Navbar() {
                 onClick={() =>
                   setOpenDropdown((curr) => (curr === 'catalogo' ? null : 'catalogo'))
                 }
-                className={`pr-2.5 pl-1 py-2 rounded-r-lg text-sm transition-colors ${
+                className={`pr-2.5 pl-1 py-2 rounded-r-full text-sm transition-colors ${
                   isCatalogActive
-                    ? 'text-primary bg-purple-50/90'
-                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/70'
+                    ? 'bg-[#8e22bb] text-white'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <ChevronDownIcon
@@ -193,8 +199,8 @@ function Navbar() {
             </div>
 
             {openDropdown === 'catalogo' && (
-              <div className="absolute left-0 top-full pt-2 w-80 z-50">
-                <div className="rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl">
+              <div className="absolute left-0 top-full pt-2 w-80 z-50 whitespace-normal">
+                <div className="rounded-2xl border border-zinc-200 bg-white p-2 text-zinc-900 shadow-xl">
                   <div className="px-3 py-1.5 border-b border-zinc-100 mb-1 flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                       Categorías
@@ -202,7 +208,7 @@ function Navbar() {
                     <Link
                       to="/catalogo"
                       onClick={closeAll}
-                      className="text-xs font-semibold text-primary hover:underline no-underline"
+                      className="text-xs font-semibold text-[#8e22bb] hover:underline no-underline"
                     >
                       Ver todo &rarr;
                     </Link>
@@ -215,7 +221,7 @@ function Navbar() {
                         onClick={closeAll}
                         className="group flex flex-col rounded-xl px-3 py-2 no-underline hover:bg-purple-50/70 transition-colors"
                       >
-                        <span className="text-sm font-semibold text-zinc-900 group-hover:text-primary">
+                        <span className="text-sm font-semibold text-zinc-900 group-hover:text-[#8e22bb]">
                           {cat.label}
                         </span>
                         <span className="text-xs text-zinc-500">{cat.desc}</span>
@@ -237,10 +243,10 @@ function Navbar() {
               <Link
                 to="/cuidados"
                 onClick={closeAll}
-                className={`pl-3.5 pr-1.5 py-2 rounded-l-lg text-sm font-semibold no-underline transition-colors ${
+                className={`pl-3 pr-1.5 py-2 rounded-l-full text-sm font-semibold whitespace-nowrap no-underline transition-colors ${
                   isCareActive
-                    ? 'text-primary bg-purple-50/90'
-                    : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100/70'
+                    ? 'bg-[#8e22bb] text-white'
+                    : 'text-zinc-200 hover:text-white hover:bg-white/10'
                 }`}
               >
                 Cuidados
@@ -252,10 +258,10 @@ function Navbar() {
                 onClick={() =>
                   setOpenDropdown((curr) => (curr === 'cuidados' ? null : 'cuidados'))
                 }
-                className={`pr-2.5 pl-1 py-2 rounded-r-lg text-sm transition-colors ${
+                className={`pr-2.5 pl-1 py-2 rounded-r-full text-sm transition-colors ${
                   isCareActive
-                    ? 'text-primary bg-purple-50/90'
-                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/70'
+                    ? 'bg-[#8e22bb] text-white'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <ChevronDownIcon
@@ -267,8 +273,8 @@ function Navbar() {
             </div>
 
             {openDropdown === 'cuidados' && (
-              <div className="absolute left-0 top-full pt-2 w-72 z-50">
-                <div className="rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl">
+              <div className="absolute left-0 top-full pt-2 w-72 z-50 whitespace-normal">
+                <div className="rounded-2xl border border-zinc-200 bg-white p-2 text-zinc-900 shadow-xl">
                   <div className="px-3 py-1.5 border-b border-zinc-100 mb-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                       Guías por Especie
@@ -282,7 +288,7 @@ function Navbar() {
                         onClick={closeAll}
                         className="group flex flex-col rounded-xl px-3 py-2.5 no-underline hover:bg-purple-50/70 transition-colors"
                       >
-                        <span className="text-sm font-semibold text-zinc-900 group-hover:text-primary">
+                        <span className="text-sm font-semibold text-zinc-900 group-hover:text-[#8e22bb]">
                           {guide.label}
                         </span>
                         <span className="text-xs text-zinc-500">{guide.desc}</span>
@@ -300,25 +306,25 @@ function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 no-underline transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-[#10b981] hover:text-emerald-300 hover:bg-emerald-500/10 whitespace-nowrap no-underline transition-colors"
           >
-            <MessageCircleIcon className="size-4 text-emerald-600" />
+            <MessageCircleIcon className="size-4 text-[#10b981] shrink-0" />
             Dudas por WhatsApp
           </a>
         </nav>
 
-        {/* Acciones Derecha: Admin, Carrito y Usuario */}
-        <div className="hidden lg:flex items-center gap-2.5">
+        {/* Acciones Derecha: Admin, Carrito y Usuario en una sola línea */}
+        <div className="hidden lg:flex shrink-0 items-center gap-2 whitespace-nowrap">
           {user?.role === 'admin' && (
-            <div className="flex items-center gap-1 pr-2 border-r border-zinc-200">
+            <div className="flex items-center gap-1 pr-2 border-r border-white/15">
               <NavLink
                 to="/admin/inventario"
                 onClick={closeAll}
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider no-underline ${
+                  `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider no-underline ${
                     isActive
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                      ? 'bg-[#8e22bb] text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
@@ -329,10 +335,10 @@ function Navbar() {
                 to="/admin/pedidos"
                 onClick={closeAll}
                 className={({ isActive }) =>
-                  `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider no-underline ${
+                  `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider no-underline ${
                     isActive
-                      ? 'bg-zinc-900 text-white'
-                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                      ? 'bg-[#8e22bb] text-white'
+                      : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
@@ -344,12 +350,12 @@ function Navbar() {
           <Link
             to="/carrito"
             onClick={closeAll}
-            className="relative inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-100 no-underline transition-colors"
+            className="relative inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/15 no-underline transition-colors"
           >
-            <ShoppingBagIcon className="size-4 text-primary" />
+            <ShoppingBagIcon className="size-4 text-[#c084fc]" />
             <span>Carrito</span>
             {cartCount > 0 && (
-              <Badge className="h-5 min-w-5 px-1.5 text-[11px] font-bold">
+              <Badge className="h-5 min-w-5 bg-[#8e22bb] text-white px-1.5 text-[11px] font-bold">
                 {cartCount}
               </Badge>
             )}
@@ -358,7 +364,7 @@ function Navbar() {
           {user ? (
             <div className="flex items-center gap-2 pl-1">
               <span
-                className="max-w-[150px] truncate text-xs font-medium text-zinc-600"
+                className="max-w-[140px] truncate text-xs font-medium text-zinc-300"
                 title={user.email}
               >
                 {user.displayName || user.email}
@@ -371,14 +377,18 @@ function Navbar() {
                   logout();
                   closeAll();
                 }}
-                className="text-zinc-600 hover:text-destructive"
+                className="text-zinc-300 hover:bg-white/10 hover:text-rose-400"
               >
                 <LogOutIcon className="size-3.5" />
                 Salir
               </Button>
             </div>
           ) : (
-            <Button asChild size="sm" className="rounded-xl">
+            <Button
+              asChild
+              size="sm"
+              className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold px-4"
+            >
               <Link to="/login" onClick={closeAll} className="no-underline">
                 Ingresar
               </Link>
@@ -392,11 +402,11 @@ function Navbar() {
             to="/carrito"
             onClick={closeAll}
             aria-label="Ir al carrito"
-            className="relative inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 p-2 text-zinc-900 no-underline"
+            className="relative inline-flex items-center justify-center rounded-full border border-white/15 bg-white/10 p-2 text-white no-underline"
           >
-            <ShoppingBagIcon className="size-5 text-primary" />
+            <ShoppingBagIcon className="size-5 text-[#c084fc]" />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8e22bb] px-1 text-[10px] font-bold text-white">
                 {cartCount}
               </span>
             )}
@@ -407,7 +417,7 @@ function Navbar() {
             onClick={() => setIsMobileMenuOpen((v) => !v)}
             aria-label="Menú de navegación"
             aria-expanded={isMobileMenuOpen}
-            className="inline-flex items-center justify-center rounded-xl border border-zinc-200 p-2 text-zinc-800 hover:bg-zinc-100"
+            className="inline-flex items-center justify-center rounded-full border border-white/15 p-2 text-white hover:bg-white/10"
           >
             {isMobileMenuOpen ? <XIcon className="size-5" /> : <MenuIcon className="size-5" />}
           </button>
@@ -416,7 +426,7 @@ function Navbar() {
 
       {/* Menú Móvil Desplegable */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-zinc-200 bg-white px-4 pt-3 pb-6 shadow-xl">
+        <div className="lg:hidden border-t border-white/10 bg-[#09090b] px-4 pt-3 pb-6 text-white shadow-xl">
           <nav className="grid gap-1" aria-label="Navegación móvil">
             <NavLink
               to="/"
@@ -424,7 +434,7 @@ function Navbar() {
               onClick={closeAll}
               className={({ isActive }) =>
                 `rounded-xl px-3 py-2.5 text-sm font-semibold no-underline ${
-                  isActive ? 'bg-purple-50 text-primary' : 'text-zinc-800'
+                  isActive ? 'bg-[#8e22bb] text-white' : 'text-zinc-200'
                 }`
               }
             >
@@ -436,7 +446,7 @@ function Navbar() {
               onClick={closeAll}
               className={({ isActive }) =>
                 `rounded-xl px-3 py-2.5 text-sm font-semibold no-underline ${
-                  isActive ? 'bg-purple-50 text-primary' : 'text-zinc-800'
+                  isActive ? 'bg-[#8e22bb] text-white' : 'text-zinc-200'
                 }`
               }
             >
@@ -444,21 +454,21 @@ function Navbar() {
             </NavLink>
 
             {/* Catálogo y subcategorías móvil */}
-            <div className="rounded-xl bg-zinc-50/80 p-2 my-1">
+            <div className="rounded-xl bg-white/5 p-2 my-1">
               <Link
                 to="/catalogo"
                 onClick={closeAll}
-                className="block px-2 py-1.5 text-sm font-bold text-zinc-900 no-underline"
+                className="block px-2 py-1.5 text-sm font-bold text-white no-underline"
               >
                 3. Catálogo Completo
               </Link>
-              <div className="grid gap-1 pl-2 mt-1 border-l-2 border-purple-200">
+              <div className="grid gap-1 pl-2 mt-1 border-l-2 border-[#8e22bb]">
                 {CATALOG_CATEGORIES.map((cat) => (
                   <Link
                     key={cat.href}
                     to={cat.href}
                     onClick={closeAll}
-                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:text-primary no-underline"
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white no-underline"
                   >
                     {cat.label}
                   </Link>
@@ -467,21 +477,21 @@ function Navbar() {
             </div>
 
             {/* Cuidados móvil */}
-            <div className="rounded-xl bg-zinc-50/80 p-2 my-1">
+            <div className="rounded-xl bg-white/5 p-2 my-1">
               <Link
                 to="/cuidados"
                 onClick={closeAll}
-                className="block px-2 py-1.5 text-sm font-bold text-zinc-900 no-underline"
+                className="block px-2 py-1.5 text-sm font-bold text-white no-underline"
               >
                 4. Guías de Cuidados
               </Link>
-              <div className="grid gap-1 pl-2 mt-1 border-l-2 border-purple-200">
+              <div className="grid gap-1 pl-2 mt-1 border-l-2 border-[#8e22bb]">
                 {CARE_GUIDES.map((guide) => (
                   <Link
                     key={guide.href}
                     to={guide.href}
                     onClick={closeAll}
-                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:text-primary no-underline"
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white no-underline"
                   >
                     {guide.label}
                   </Link>
@@ -495,41 +505,42 @@ function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeAll}
-              className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800 no-underline mt-1"
+              className="flex items-center gap-2 rounded-xl bg-emerald-500/15 px-3 py-2.5 text-sm font-semibold text-[#10b981] no-underline mt-1"
             >
-              <MessageCircleIcon className="size-4 text-emerald-600" />
+              <MessageCircleIcon className="size-4 text-[#10b981]" />
               5. Dudas por WhatsApp
             </a>
 
             {user?.role === 'admin' && (
-              <div className="mt-3 pt-3 border-t border-zinc-200 grid grid-cols-2 gap-2">
+              <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
                 <Link
                   to="/admin/inventario"
                   onClick={closeAll}
-                  className="rounded-xl bg-zinc-900 px-3 py-2 text-center text-xs font-bold uppercase text-white no-underline"
+                  className="rounded-xl bg-white/10 px-3 py-2 text-center text-xs font-bold uppercase text-white no-underline"
                 >
                   Admin Inventario
                 </Link>
                 <Link
                   to="/admin/pedidos"
                   onClick={closeAll}
-                  className="rounded-xl bg-zinc-900 px-3 py-2 text-center text-xs font-bold uppercase text-white no-underline"
+                  className="rounded-xl bg-white/10 px-3 py-2 text-center text-xs font-bold uppercase text-white no-underline"
                 >
                   Admin Pedidos
                 </Link>
               </div>
             )}
 
-            <div className="mt-3 pt-3 border-t border-zinc-200 flex items-center justify-between">
+            <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
               {user ? (
                 <>
-                  <span className="text-xs text-zinc-600 truncate max-w-[200px]">
+                  <span className="text-xs text-zinc-300 truncate max-w-[200px]">
                     {user.email}
                   </span>
                   <Button
                     type="button"
                     variant="outline"
                     size="xs"
+                    className="border-white/20 bg-transparent text-white"
                     onClick={() => {
                       logout();
                       closeAll();
@@ -539,7 +550,10 @@ function Navbar() {
                   </Button>
                 </>
               ) : (
-                <Button asChild className="w-full">
+                <Button
+                  asChild
+                  className="w-full rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
+                >
                   <Link to="/login" onClick={closeAll} className="no-underline">
                     Iniciar sesión
                   </Link>

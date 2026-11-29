@@ -4,7 +4,7 @@ import { ShieldCheckIcon, AlertCircleIcon, ArrowLeftIcon } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import logo from '../assets/Logo.png';
+import logo from '../assets/logo.png';
 
 // Solo rutas internas relativas: segmentos [A-Za-z0-9_-] separados por una única "/".
 // Rechaza esquemas (https:), dominios protocol-relative (//evil.com), "\", "..", query y hash.

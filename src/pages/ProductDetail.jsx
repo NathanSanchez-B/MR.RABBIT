@@ -157,11 +157,11 @@ function ProductDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10 shadow-xs">
         {/* Imagen del producto */}
         <div className="lg:col-span-6">
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-100">
+          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-4">
             <img
               src={product.imageUrl}
               alt={product.name}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <Badge variant="secondary" className="capitalize font-bold">

@@ -64,7 +64,10 @@ function loadUnicornSdk() {
   });
 }
 
-export default function HeroScene({ projectId = UNICORN_PROJECT_ID }) {
+export default function HeroScene({
+  projectId = UNICORN_PROJECT_ID,
+  className = ''
+}) {
   const containerRef = useRef(null);
   const [shouldLoadWebGL, setShouldLoadWebGL] = useState(false);
   const [sdkReady, setSdkReady] = useState(false);
@@ -171,80 +174,78 @@ export default function HeroScene({ projectId = UNICORN_PROJECT_ID }) {
   return (
     <div
       ref={containerRef}
-      aria-label="Composición visual orgánica de nutrición botánica MR. RABBIT"
-      role="img"
-      className="relative h-full w-full overflow-hidden bg-[#1e0b2b] select-none"
+      aria-hidden="true"
+      className={`pointer-events-none relative h-full w-full overflow-hidden bg-[#faf7fc] select-none ${className}`}
       style={{
         background:
-          'radial-gradient(circle at 78% 22%, rgba(192, 132, 252, 0.28) 0%, transparent 45%), radial-gradient(circle at 22% 68%, rgba(16, 185, 129, 0.22) 0%, transparent 52%), linear-gradient(135deg, #1e0b2b 0%, #3b1054 52%, #8e22bb 100%)'
+          'radial-gradient(circle at 82% 20%, rgba(192, 132, 252, 0.22) 0%, transparent 48%), radial-gradient(circle at 18% 76%, rgba(16, 185, 129, 0.14) 0%, transparent 52%), linear-gradient(135deg, #ffffff 0%, #faf7fc 55%, #f3e8ff 100%)'
       }}
     >
-      {/* Fallback estático orgánico en degradado #1e0b2b / #8e22bb con acentos #c084fc y #10b981 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
+      {/* Capa ambiental luminosa con ondas fluidas translúcidas y partículas botánicas suaves */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <svg
           viewBox="0 0 800 600"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full opacity-90"
+          className="h-full w-full"
         >
           <defs>
-            <linearGradient id="mr-wave-purple" x1="0%" y1="20%" x2="100%" y2="80%">
-              <stop offset="0%" stopColor="#8e22bb" stopOpacity="0.75" />
-              <stop offset="55%" stopColor="#c084fc" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#1e0b2b" stopOpacity="0.1" />
+            <linearGradient id="mr-light-wave-purple" x1="0%" y1="15%" x2="100%" y2="85%">
+              <stop offset="0%" stopColor="#8e22bb" stopOpacity="0.14" />
+              <stop offset="52%" stopColor="#c084fc" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#faf7fc" stopOpacity="0.04" />
             </linearGradient>
-            <linearGradient id="mr-wave-botanical" x1="0%" y1="70%" x2="100%" y2="25%">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.42" />
-              <stop offset="60%" stopColor="#8e22bb" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#c084fc" stopOpacity="0.2" />
+            <linearGradient id="mr-light-wave-botanical" x1="0%" y1="75%" x2="100%" y2="20%">
+              <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
+              <stop offset="58%" stopColor="#c084fc" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#8e22bb" stopOpacity="0.08" />
             </linearGradient>
-            <radialGradient id="mr-spore-lavender" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#c084fc" stopOpacity="0.95" />
+            <radialGradient id="mr-light-spore-lavender" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#8e22bb" stopOpacity="0.32" />
+              <stop offset="55%" stopColor="#c084fc" stopOpacity="0.16" />
               <stop offset="100%" stopColor="#c084fc" stopOpacity="0" />
             </radialGradient>
-            <radialGradient id="mr-spore-emerald" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.9" />
+            <radialGradient id="mr-light-spore-emerald" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#10b981" stopOpacity="0.34" />
+              <stop offset="55%" stopColor="#10b981" stopOpacity="0.12" />
               <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
             </radialGradient>
           </defs>
 
           <path
-            d="M-60 320 C 140 210, 320 390, 520 270 C 660 185, 760 240, 860 210 L 860 620 L -60 620 Z"
-            fill="url(#mr-wave-purple)"
+            d="M-60 300 C 140 190, 320 370, 520 250 C 660 165, 760 220, 860 190 L 860 620 L -60 620 Z"
+            fill="url(#mr-light-wave-purple)"
           />
           <path
-            d="M-60 390 C 160 470, 350 250, 580 340 C 700 385, 780 330, 860 350 L 860 620 L -60 620 Z"
-            fill="url(#mr-wave-botanical)"
+            d="M-60 385 C 160 465, 350 245, 580 335 C 700 380, 780 325, 860 345 L 860 620 L -60 620 Z"
+            fill="url(#mr-light-wave-botanical)"
           />
           <path
-            d="M-40 230 C 180 140, 370 310, 610 195 C 710 145, 790 175, 850 165"
-            stroke="#c084fc"
-            strokeOpacity="0.5"
-            strokeWidth="3"
-          />
-          <path
-            d="M-40 355 C 190 420, 390 235, 630 315 C 730 350, 795 310, 850 320"
-            stroke="#10b981"
-            strokeOpacity="0.45"
+            d="M-40 220 C 180 130, 370 300, 610 185 C 710 135, 790 165, 850 155"
+            stroke="#8e22bb"
+            strokeOpacity="0.22"
             strokeWidth="2.5"
           />
+          <path
+            d="M-40 350 C 190 415, 390 230, 630 310 C 730 345, 795 305, 850 315"
+            stroke="#10b981"
+            strokeOpacity="0.26"
+            strokeWidth="2"
+          />
 
-          {/* Partículas botánicas suaves */}
-          <circle cx="150" cy="145" r="18" fill="url(#mr-spore-lavender)" />
-          <circle cx="285" cy="230" r="14" fill="url(#mr-spore-emerald)" />
-          <circle cx="465" cy="135" r="22" fill="url(#mr-spore-lavender)" />
-          <circle cx="625" cy="215" r="16" fill="url(#mr-spore-emerald)" />
-          <circle cx="540" cy="340" r="20" fill="url(#mr-spore-lavender)" />
-          <circle cx="215" cy="375" r="15" fill="url(#mr-spore-emerald)" />
-          <circle cx="685" cy="120" r="12" fill="url(#mr-spore-lavender)" />
+          {/* Partículas botánicas translúcidas sobre fondo claro */}
+          <circle cx="135" cy="130" r="24" fill="url(#mr-light-spore-lavender)" />
+          <circle cx="275" cy="215" r="18" fill="url(#mr-light-spore-emerald)" />
+          <circle cx="475" cy="120" r="28" fill="url(#mr-light-spore-lavender)" />
+          <circle cx="645" cy="195" r="20" fill="url(#mr-light-spore-emerald)" />
+          <circle cx="560" cy="350" r="24" fill="url(#mr-light-spore-lavender)" />
+          <circle cx="205" cy="385" r="18" fill="url(#mr-light-spore-emerald)" />
+          <circle cx="695" cy="110" r="16" fill="url(#mr-light-spore-lavender)" />
         </svg>
       </div>
 
-      {/* Lienzo WebGL de Unicorn Studio cargado de forma diferida */}
+      {/* Lienzo WebGL de Unicorn Studio en modo translúcido suave para no oscurecer el producto */}
       {!fallbackOnly && shouldLoadWebGL && (
         <div
           data-us-project={projectId}
@@ -253,8 +254,8 @@ export default function HeroScene({ projectId = UNICORN_PROJECT_ID }) {
           data-us-lazyload="true"
           data-us-production="true"
           data-scene-ready={sdkReady ? 'true' : 'false'}
-          className={`relative z-[1] h-full w-full transition-opacity duration-700 ${
-            sdkReady ? 'opacity-100' : 'opacity-0'
+          className={`relative z-[1] h-full w-full mix-blend-screen transition-opacity duration-700 ${
+            sdkReady ? 'opacity-20' : 'opacity-0'
           }`}
         />
       )}

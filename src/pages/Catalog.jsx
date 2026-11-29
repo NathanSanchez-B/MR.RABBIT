@@ -15,28 +15,33 @@ import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import c2Img from '../assets/c2.jpg';
-import c3Img from '../assets/c3.jpg';
-import c4Img from '../assets/c4.jpg';
-import c6Img from '../assets/c6.jpg';
-import c10Img from '../assets/c10.jpg';
-import c00Img from '../assets/c00.jpg';
-import cruellaImg from '../assets/cruella.jpg';
+import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
+import conejinaEspecialImg from '../assets/conejina-especial.jpg';
+import conejinaPremiumImg from '../assets/conejina-premium.jpg';
+import henoAvenaImg from '../assets/heno-avena.jpg';
+import tuboParaRoerImg from '../assets/tubo-para-roer.jpg';
+import mixBotanicoImg from '../assets/mix-botanico.jpg';
+import mixFloresPremiumImg from '../assets/mix-flores-premium.jpg';
+import snackTartaPremiumImg from '../assets/snack-tarta-premium.jpg';
+import pelletsAlfalfaImg from '../assets/pellets-alfalfa.jpg';
+import arnesConejoImg from '../assets/arnes-conejo.jpg';
+import sustratoNakaiImg from '../assets/sustrato-nakai.jpg';
+import heneraColganteImg from '../assets/henera-colgante.jpg';
 import './Catalog.css';
 
 // Mock de productos de respaldo únicamente para desarrollo local (import.meta.env.DEV)
-// Exclusivamente productos reales de MR. RABBIT para conejos y cuyos (sin fotos externas de otras mascotas).
+// Exclusivamente fotografías reales de empaques de productos MR. RABBIT (sin fotos de mascotas como producto).
 const MOCK_PRODUCTS = [
   {
     productId: 'prod_1',
-    name: 'Conejina Clásica Etiqueta Verde 1.5 kg',
+    name: 'Conejina Clásica Etiqueta Verde 1 kg',
     description:
       'Fórmula con mayor aporte de proteína y nutrientes esenciales, ideal para gazapos en crecimiento, hembras gestantes y etapa de lactancia.',
     price: 185.0,
     stock: 22,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: c2Img,
+    imageUrl: conejinaClasicaImg,
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -45,14 +50,14 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_2',
-    name: 'Conejina Especial Pellet Delgado 1.5 kg',
+    name: 'Conejina Especial Pellet Delgado 1 kg',
     description:
       'Pellet delgado con proteína moderada formulado para mantenimiento diario, desgaste dental uniforme y peso estable en conejos adultos.',
     price: 210.0,
     stock: 20,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: c6Img,
+    imageUrl: conejinaEspecialImg,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -61,14 +66,14 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_3',
-    name: 'Conejina Premium con Botánicos 1.5 kg',
+    name: 'Conejina Premium con Botánicos 1 kg',
     description:
       'Fórmula funcional enriquecida con caléndula, rosa de castilla, manzanilla y antioxidantes naturales para bienestar digestivo e inmunológico.',
     price: 250.0,
     stock: 15,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: cruellaImg,
+    imageUrl: conejinaPremiumImg,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -79,12 +84,12 @@ const MOCK_PRODUCTS = [
     productId: 'prod_4',
     name: 'Heno de Avena Selecto MR. RABBIT 1 kg',
     description:
-      'Heno de avena verde de corte fresco, alto en fibra larga indispensable para el desgaste dental y la salud gastrointestinal de conejos y cuyos.',
+      'Caja de heno de avena 100% natural de corte fresco, alto en fibra larga indispensable para el desgaste dental y la salud digestiva de conejos y cuyos.',
     price: 165.0,
     stock: 25,
     petType: 'conejos',
     category: 'heno',
-    imageUrl: c10Img,
+    imageUrl: henoAvenaImg,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -93,14 +98,14 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_5',
-    name: 'Tubo para Roer con Mix de Hierbas y Caléndula',
+    name: 'Tubo para Roer con Mix de Hierbas y Rosas',
     description:
-      'Snack y juguete comestible recubierto con mezcla floral natural para el desgaste dental y enriquecimiento ambiental de conejos y cuyos.',
+      'Juguete y snack comestible recubierto con mezcla floral natural para el desgaste dental y enriquecimiento ambiental de conejos y cuyos.',
     price: 115.0,
     stock: 14,
     petType: 'conejos',
     category: 'snacks',
-    imageUrl: c3Img,
+    imageUrl: tuboParaRoerImg,
     isNew: false,
     isPromo: true,
     freeShipping: false,
@@ -109,14 +114,14 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_6',
-    name: 'Alimento Balanceado con Vitamina C para Cuyos 1.5 kg',
+    name: 'Mix Botánico Ortiga, Menta y Diente de León 70 g',
     description:
-      'Alimento completo enriquecido con Vitamina C estabilizada y fibra vegetal seleccionada específicamente para cuyos (cobayas).',
-    price: 245.0,
+      'Mezcla de finas hierbas seleccionadas para complementar la alimentación diaria y el bienestar integral de cuyos y conejos.',
+    price: 135.0,
     stock: 18,
     petType: 'cuyos',
     category: 'alimentacion',
-    imageUrl: c4Img,
+    imageUrl: mixBotanicoImg,
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -132,22 +137,22 @@ const MOCK_PRODUCTS = [
     stock: 12,
     petType: 'conejos',
     category: 'paquetes',
-    imageUrl: c10Img,
-    isNew: true,
+    imageUrl: conejinaEspecialImg,
+    isNew: false,
     isPromo: true,
     freeShipping: true,
     isBundle: true,
     bundleOptions: [
       {
         label: 'Complemento 1 kg',
-        choices: ['Heno de avena 1 kg', 'Conejina Clásica 1 kg', 'Heno de alfalfa 1 kg']
+        choices: ['Heno de avena 1 kg', 'Conejina Clásica 1 kg', 'Pellets de alfalfa']
       },
       {
         label: 'Snack Natural',
         choices: [
           'Tubo para roer con hierbas',
-          'Mix de caléndula y rosa de castilla',
-          'Manzana deshidratada natural'
+          'Mix de Flores Premium 70 g',
+          'Manzana deshidratada 60 g'
         ]
       }
     ],
@@ -155,16 +160,96 @@ const MOCK_PRODUCTS = [
   },
   {
     productId: 'prod_8',
-    name: 'Arnés Ergonómico de Paseo para Conejo',
+    name: 'Arnés Ergonómico de Paseo con Correa',
     description:
-      'Arnés suave de tela transpirable con ajuste cómodo y correa incluida para paseos seguros en jardín.',
+      'Arnés suave de tela transpirable con estampado botánico, ajuste cómodo y correa incluida para paseos seguros.',
     price: 220.0,
     stock: 8,
     petType: 'conejos',
     category: 'accesorios',
-    imageUrl: c00Img,
+    imageUrl: arnesConejoImg,
     isNew: false,
     isPromo: true,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_9',
+    name: 'Mix de Flores Premium MR. RABBIT 70 g',
+    description:
+      'Sinergia de caléndula, manzanilla y pétalos de rosa seleccionados para el bienestar digestivo de conejos, cuyos y hámsteres.',
+    price: 140.0,
+    stock: 16,
+    petType: 'conejos',
+    category: 'snacks',
+    imageUrl: mixFloresPremiumImg,
+    isNew: false,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_10',
+    name: 'Snack Tarta Premium de Finas Hierbas y Rosas',
+    description:
+      'Tarta artesanal prensada con hierbas aromáticas y pétalos de rosa de castilla para conejos y cuyos.',
+    price: 95.0,
+    stock: 20,
+    petType: 'conejos',
+    category: 'snacks',
+    imageUrl: snackTartaPremiumImg,
+    isNew: false,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_11',
+    name: 'Pellets de Alfalfa MR. RABBIT 120 g',
+    description:
+      'Snack nutritivo de alfalfa 100% natural en frasco resellable para conejos y cuyos.',
+    price: 110.0,
+    stock: 19,
+    petType: 'cuyos',
+    category: 'alimentacion',
+    imageUrl: pelletsAlfalfaImg,
+    isNew: false,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_12',
+    name: 'Sustrato Absorbente Biodegradable NAKAI 3 kg',
+    description:
+      'Pellets biodegradables súper absorbentes libres de químicos que eliminan olores de forma natural.',
+    price: 195.0,
+    stock: 15,
+    petType: 'conejos',
+    category: 'accesorios',
+    imageUrl: sustratoNakaiImg,
+    isNew: false,
+    isPromo: false,
+    freeShipping: false,
+    isBundle: false,
+    isActive: true
+  },
+  {
+    productId: 'prod_13',
+    name: 'Henera Colgante Dispensadora de 3 Ventanas',
+    description:
+      'Bolsa dispensadora de heno con ganchos metálicos que mantiene el alimento limpio y reduce el desperdicio.',
+    price: 175.0,
+    stock: 10,
+    petType: 'conejos',
+    category: 'accesorios',
+    imageUrl: heneraColganteImg,
+    isNew: false,
+    isPromo: false,
     freeShipping: false,
     isBundle: false,
     isActive: true
@@ -468,13 +553,13 @@ function Catalog() {
                       <div>
                         <Link
                           to={`/producto/${product.productId}`}
-                          className="relative block aspect-square w-full overflow-hidden rounded-xl bg-zinc-100 mb-3.5 no-underline"
+                          className="relative block aspect-square w-full overflow-hidden rounded-xl border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
                         >
                           <img
                             src={product.imageUrl}
                             alt={product.name}
                             loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                           />
                           {/* Badges comerciales: Novedad, Promoción, Envío Gratis, Paquete */}
                           <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">

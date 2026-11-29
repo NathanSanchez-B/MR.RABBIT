@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import cruellaImg from '../assets/cruella.jpg';
-import c2Img from '../assets/c2.jpg';
+import henoAvenaImg from '../assets/heno-avena.jpg';
 
 const WHATSAPP_URL =
   'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20quisiera%20conocer%20m%C3%A1s%20sobre%20sus%20alimentos%20y%20env%C3%ADos.';
@@ -123,11 +123,11 @@ function About() {
       {/* Bloque de Cobertura y Envíos */}
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10 shadow-xs">
-          <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-zinc-200 aspect-[4/3]">
+          <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 aspect-[4/3]">
             <img
-              src={c2Img}
+              src={henoAvenaImg}
               alt="Alimento y henos frescos MR. RABBIT"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
           </div>
 

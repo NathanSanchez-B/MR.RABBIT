@@ -5,7 +5,7 @@ import {
   ShieldCheckIcon,
   HeartHandshakeIcon
 } from 'lucide-react';
-import logo from '../assets/Logo.png';
+import logo from '../assets/logo.png';
 
 const WHATSAPP_URL =
   'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20con%20mi%20pedido.';
