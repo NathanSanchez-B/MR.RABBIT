@@ -66,12 +66,41 @@ function Navbar() {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null); // 'catalogo' | 'cuidados' | null
+  const [openMobileAccordion, setOpenMobileAccordion] = useState(null); // 'catalogo' | 'cuidados' | null
   const navRef = useRef(null);
 
   const closeAll = () => {
     setIsMobileMenuOpen(false);
     setOpenDropdown(null);
+    setOpenMobileAccordion(null);
   };
+
+  // Cerrar el menú móvil automáticamente al navegar a cualquier ruta o filtro
+  const routeKey = `${location.pathname}${location.search}`;
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey);
+  if (prevRouteKey !== routeKey) {
+    setPrevRouteKey(routeKey);
+    if (isMobileMenuOpen) {
+      setIsMobileMenuOpen(false);
+      setOpenMobileAccordion(null);
+    }
+    if (openDropdown !== null) {
+      setOpenDropdown(null);
+    }
+  }
+
+  // Bloquear el scroll del body mientras el drawer móvil esté abierto
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -83,6 +112,7 @@ function Navbar() {
       if (e.key === 'Escape') {
         setOpenDropdown(null);
         setIsMobileMenuOpen(false);
+        setOpenMobileAccordion(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -98,6 +128,7 @@ function Navbar() {
   const isCareActive = location.pathname.startsWith('/cuidados');
 
   return (
+    <>
     <header
       ref={navRef}
       className="sticky top-0 z-50 w-full border-b border-white/10 bg-neutral-950 text-white"
@@ -409,7 +440,12 @@ function Navbar() {
 
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen((v) => !v)}
+            onClick={() => {
+              setIsMobileMenuOpen((v) => {
+                if (v) setOpenMobileAccordion(null);
+                return !v;
+              });
+            }}
             aria-label="Menú de navegación"
             aria-expanded={isMobileMenuOpen}
             className="inline-flex size-11 items-center justify-center rounded-full border border-white/15 text-white hover:bg-white/10"
@@ -418,168 +454,260 @@ function Navbar() {
           </button>
         </div>
       </div>
+    </header>
 
-      {/* Menú Móvil Desplegable (sin prefijos numéricos, con sección Admin clara) */}
+      {/* Drawer Lateral Móvil de Pantalla Completa (100dvh) */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-neutral-950 px-4 pt-3 pb-6 text-white max-h-[calc(100vh-4rem)] overflow-y-auto">
-          <nav className="grid gap-1.5" aria-label="Navegación móvil">
-            <NavLink
-              to="/"
-              end
-              onClick={closeAll}
-              className={({ isActive }) =>
-                `flex items-center min-h-[44px] rounded-xl px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap no-underline ${
-                  isActive ? 'bg-[#8e22bb] text-white' : 'text-zinc-200 hover:bg-white/5'
-                }`
-              }
-            >
-              Inicio
-            </NavLink>
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de navegación móvil"
+        >
+          {/* Backdrop oscuro que cierra al tocar fuera */}
+          <button
+            type="button"
+            aria-label="Cerrar menú de navegación"
+            onClick={closeAll}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm border-0 p-0 cursor-default"
+          />
 
-            <NavLink
-              to="/quienes-somos"
-              onClick={closeAll}
-              className={({ isActive }) =>
-                `flex items-center min-h-[44px] rounded-xl px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap no-underline ${
-                  isActive ? 'bg-[#8e22bb] text-white' : 'text-zinc-200 hover:bg-white/5'
-                }`
-              }
-            >
-              Quiénes somos
-            </NavLink>
-
-            {/* Catálogo y subcategorías móvil */}
-            <div className="rounded-xl bg-white/5 p-2.5 my-0.5">
+          {/* Panel deslizante derecho */}
+          <div className="relative z-10 ml-auto flex h-[100dvh] w-[86%] max-w-sm flex-col bg-neutral-950 text-white border-l border-white/10 shadow-2xl">
+            {/* Cabecera fija del drawer */}
+            <div className="flex h-16 shrink-0 items-center justify-between px-5 border-b border-white/10">
               <Link
-                to="/catalogo"
+                to="/"
                 onClick={closeAll}
-                className="flex items-center min-h-[38px] px-2 text-sm font-bold text-white no-underline"
+                className="flex items-center gap-2.5 text-white no-underline"
               >
-                Catálogo Completo
-              </Link>
-              <div className="grid gap-0.5 pl-2 mt-1 border-l-2 border-[#8e22bb]">
-                {CATALOG_CATEGORIES.map((cat) => (
-                  <Link
-                    key={cat.href}
-                    to={cat.href}
-                    onClick={closeAll}
-                    className="flex items-center min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 no-underline"
-                  >
-                    {cat.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Cuidados móvil */}
-            <div className="rounded-xl bg-white/5 p-2.5 my-0.5">
-              <Link
-                to="/cuidados"
-                onClick={closeAll}
-                className="flex items-center min-h-[38px] px-2 text-sm font-bold text-white no-underline"
-              >
-                Guías de Cuidados
-              </Link>
-              <div className="grid gap-0.5 pl-2 mt-1 border-l-2 border-[#8e22bb]">
-                {CARE_GUIDES.map((guide) => (
-                  <Link
-                    key={guide.href}
-                    to={guide.href}
-                    onClick={closeAll}
-                    className="flex items-center min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 no-underline"
-                  >
-                    {guide.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Panel de Administración móvil (visible solo con sesión admin) */}
-            {user?.role === 'admin' && (
-              <div className="mt-2 rounded-xl border border-[#8e22bb]/40 bg-[#8e22bb]/10 p-3">
-                <span className="block text-[10px] font-extrabold uppercase tracking-widest text-[#c084fc] mb-2">
-                  Administración
+                <img
+                  src={logo}
+                  alt="MR. RABBIT Logo"
+                  className="h-8 w-auto shrink-0 object-contain"
+                />
+                <span className="text-base font-black tracking-tight text-white">
+                  MR. RABBIT
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+              </Link>
+
+              <button
+                type="button"
+                onClick={closeAll}
+                aria-label="Cerrar menú"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white hover:bg-white/15 transition-colors"
+              >
+                <XIcon className="size-5" />
+              </button>
+            </div>
+
+            {/* Cuerpo central con scroll interno */}
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              <nav className="divide-y divide-white/10" aria-label="Navegación móvil">
+                {/* 1. Inicio */}
+                <div className="py-1.5">
                   <NavLink
-                    to="/admin/inventario"
+                    to="/"
+                    end
                     onClick={closeAll}
                     className={({ isActive }) =>
-                      `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap no-underline transition-colors ${
+                      `flex items-center text-base font-semibold no-underline transition-colors ${
                         isActive
-                          ? 'bg-[#8e22bb] text-white'
-                          : 'bg-white/10 text-white hover:bg-white/15'
+                          ? 'rounded-full bg-[#8e22bb] px-4 py-2.5 text-white'
+                          : 'py-2 text-zinc-100 hover:text-white'
                       }`
                     }
                   >
-                    <ShieldCheckIcon className="size-4 shrink-0" />
-                    Inventario
-                  </NavLink>
-                  <NavLink
-                    to="/admin/pedidos"
-                    onClick={closeAll}
-                    className={({ isActive }) =>
-                      `inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap no-underline transition-colors ${
-                        isActive
-                          ? 'bg-[#8e22bb] text-white'
-                          : 'bg-white/10 text-white hover:bg-white/15'
-                      }`
-                    }
-                  >
-                    <PackageCheckIcon className="size-4 shrink-0" />
-                    Pedidos
+                    Inicio
                   </NavLink>
                 </div>
-              </div>
-            )}
 
-            {/* Contacto rápido por WhatsApp en móvil */}
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={closeAll}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500/15 px-3.5 py-2.5 text-sm font-semibold text-[#10b981] no-underline mt-1"
-            >
-              <MessageCircleIcon className="size-4 text-[#10b981] shrink-0" />
-              Dudas por WhatsApp
-            </a>
+                {/* 2. Quiénes somos */}
+                <div className="py-1.5">
+                  <NavLink
+                    to="/quienes-somos"
+                    onClick={closeAll}
+                    className={({ isActive }) =>
+                      `flex items-center text-base font-semibold no-underline transition-colors ${
+                        isActive
+                          ? 'rounded-full bg-[#8e22bb] px-4 py-2.5 text-white'
+                          : 'py-2 text-zinc-100 hover:text-white'
+                      }`
+                    }
+                  >
+                    Quiénes somos
+                  </NavLink>
+                </div>
 
-            <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-              {user ? (
-                <>
-                  <span className="text-xs text-zinc-300 truncate max-w-[200px]">
-                    {user.email}
-                  </span>
-                  <Button
+                {/* 3. Catálogo Completo (acordeón plegable, cerrado por defecto) */}
+                <div>
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    className="border-white/20 bg-transparent text-white hover:bg-white/10 whitespace-nowrap"
+                    aria-expanded={openMobileAccordion === 'catalogo'}
+                    onClick={() =>
+                      setOpenMobileAccordion((curr) => (curr === 'catalogo' ? null : 'catalogo'))
+                    }
+                    className={`flex w-full items-center justify-between py-3.5 text-left text-base font-semibold transition-colors ${
+                      isCatalogActive ? 'text-[#c084fc]' : 'text-zinc-100 hover:text-white'
+                    }`}
+                  >
+                    <span>Catálogo Completo</span>
+                    <ChevronDownIcon
+                      className={`size-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                        openMobileAccordion === 'catalogo' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {openMobileAccordion === 'catalogo' && (
+                    <div className="pb-3 pl-3 space-y-0.5 border-l border-white/15 ml-1">
+                      {CATALOG_CATEGORIES.map((cat) => (
+                        <Link
+                          key={cat.href}
+                          to={cat.href}
+                          onClick={closeAll}
+                          className="flex items-center rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white no-underline transition-colors"
+                        >
+                          {cat.label}
+                        </Link>
+                      ))}
+                      <Link
+                        to="/catalogo"
+                        onClick={closeAll}
+                        className="flex items-center rounded-lg px-2.5 py-2 text-sm font-semibold text-[#c084fc] hover:bg-white/5 hover:text-white no-underline transition-colors"
+                      >
+                        Ver todo el catálogo &rarr;
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Guías de Cuidados (acordeón plegable, cerrado por defecto) */}
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={openMobileAccordion === 'cuidados'}
+                    onClick={() =>
+                      setOpenMobileAccordion((curr) => (curr === 'cuidados' ? null : 'cuidados'))
+                    }
+                    className={`flex w-full items-center justify-between py-3.5 text-left text-base font-semibold transition-colors ${
+                      isCareActive ? 'text-[#c084fc]' : 'text-zinc-100 hover:text-white'
+                    }`}
+                  >
+                    <span>Guías de Cuidados</span>
+                    <ChevronDownIcon
+                      className={`size-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                        openMobileAccordion === 'cuidados' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {openMobileAccordion === 'cuidados' && (
+                    <div className="pb-3 pl-3 space-y-0.5 border-l border-white/15 ml-1">
+                      {CARE_GUIDES.map((guide) => (
+                        <Link
+                          key={guide.href}
+                          to={guide.href}
+                          onClick={closeAll}
+                          className="flex items-center rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white no-underline transition-colors"
+                        >
+                          {guide.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </nav>
+
+              {/* Bloque de Administración compacto (solo si es admin) */}
+              {user?.role === 'admin' && (
+                <div className="mt-2 pt-4 border-t border-white/10">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">
+                    ADMINISTRACIÓN
+                  </span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <NavLink
+                      to="/admin/inventario"
+                      onClick={closeAll}
+                      className={({ isActive }) =>
+                        `inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap no-underline transition-colors ${
+                          isActive
+                            ? 'border-[#8e22bb] bg-[#8e22bb] text-white'
+                            : 'border-white/10 bg-white/5 text-zinc-200 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <ShieldCheckIcon className="size-3.5 shrink-0" />
+                      Inventario
+                    </NavLink>
+                    <NavLink
+                      to="/admin/pedidos"
+                      onClick={closeAll}
+                      className={({ isActive }) =>
+                        `inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap no-underline transition-colors ${
+                          isActive
+                            ? 'border-[#8e22bb] bg-[#8e22bb] text-white'
+                            : 'border-white/10 bg-white/5 text-zinc-200 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <PackageCheckIcon className="size-3.5 shrink-0" />
+                      Pedidos
+                    </NavLink>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Pie fijo del drawer (protegido contra barra de Safari en iOS) */}
+            <div className="shrink-0 border-t border-white/10 bg-neutral-950 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-3">
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={closeAll}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 py-2.5 text-sm font-medium text-emerald-300 hover:bg-emerald-500/20 no-underline transition-colors"
+              >
+                <MessageCircleIcon className="size-4 shrink-0" />
+                Dudas por WhatsApp
+              </a>
+
+              {user ? (
+                <div className="space-y-2 pt-1">
+                  <div className="px-1 text-center">
+                    {user.displayName && (
+                      <p className="text-xs font-semibold text-zinc-200 truncate m-0">
+                        {user.displayName}
+                      </p>
+                    )}
+                    <p className="text-xs text-zinc-400 truncate m-0">{user.email}</p>
+                  </div>
+                  <button
+                    type="button"
                     onClick={() => {
                       logout();
                       closeAll();
                     }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
                   >
-                    <LogOutIcon className="size-3.5 mr-1" />
-                    Salir
-                  </Button>
-                </>
+                    <LogOutIcon className="size-4 shrink-0" />
+                    Cerrar sesión
+                  </button>
+                </div>
               ) : (
-                <Button
-                  asChild
-                  className="w-full min-h-[44px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
+                <Link
+                  to="/login"
+                  onClick={closeAll}
+                  className="flex w-full items-center justify-center rounded-full bg-[#8e22bb] hover:bg-[#771b9e] py-2.5 text-sm font-semibold text-white no-underline transition-colors"
                 >
-                  <Link to="/login" onClick={closeAll} className="no-underline">
-                    Iniciar sesión
-                  </Link>
-                </Button>
+                  Iniciar sesión
+                </Link>
               )}
             </div>
-          </nav>
+          </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
 
