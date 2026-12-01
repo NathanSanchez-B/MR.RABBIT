@@ -60,6 +60,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Configuración pública de portada (settings/home): lectura pública; escritura exclusiva admin.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Todo lo demás, denegado explícitamente (cero reglas abiertas).
     match /{document=**} {
       allow read, write: if false;

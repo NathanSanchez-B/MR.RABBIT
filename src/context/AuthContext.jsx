@@ -1,7 +1,10 @@
 import { createContext, useState, useEffect } from 'react';
-import { 
+import {
   signInWithPopup,
-  signOut, 
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut,
   onAuthStateChanged
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -15,20 +18,18 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Escucha en tiempo real del estado de autenticación de Firebase
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
-          // Consultar el perfil de usuario extendido en Firestore
           const userDocRef = doc(db, 'users', firebaseUser.uid);
           const userDocSnapshot = await getDoc(userDocRef);
-          
+
           if (userDocSnapshot.exists()) {
             const userData = userDocSnapshot.data();
             setUser({
               uid: firebaseUser.uid,
               email: firebaseUser.email,
-              displayName: firebaseUser.displayName || userData.displayName,
+              displayName: firebaseUser.displayName || userData.displayName || 'Cliente MR. RABBIT',
               role: userData.role || 'customer',
               phoneNumber: userData.phoneNumber || '',
               shippingAddress: userData.shippingAddress || {},
@@ -36,31 +37,30 @@ export function AuthProvider({ children }) {
               updatedAt: userData.updatedAt
             });
           } else {
-            // Si el documento de usuario no existe, se trata de un nuevo registro con Google.
+            const nowIso = new Date().toISOString();
             const defaultUserData = {
               email: firebaseUser.email || '',
-              displayName: firebaseUser.displayName || 'Usuario de MR. RABBIT',
+              displayName: firebaseUser.displayName || 'Cliente MR. RABBIT',
               role: 'customer',
               phoneNumber: firebaseUser.phoneNumber || '',
               shippingAddress: {},
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
+              createdAt: nowIso,
+              updatedAt: nowIso
             };
-            
+
             await setDoc(userDocRef, defaultUserData);
-            
+
             setUser({
               uid: firebaseUser.uid,
               ...defaultUserData
             });
           }
         } catch (err) {
-          console.error("Error al recuperar el perfil del usuario en Firestore:", err);
-          // Fallback seguro si hay errores de conexión o reglas de Firestore desactivadas temporalmente
+          console.error('Error al recuperar el perfil del usuario en Firestore:', err);
           setUser({
             uid: firebaseUser.uid,
             email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
+            displayName: firebaseUser.displayName || 'Cliente MR. RABBIT',
             role: 'customer'
           });
         }
@@ -73,12 +73,49 @@ export function AuthProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  // Inicio de sesión usando ventana emergente de Google.
-  // No se toca `loading`: el Provider oculta a sus hijos mientras carga, y hacerlo aquí
-  // desmontaría el Router a mitad del login (la navegación posterior se perdería).
-  // `onAuthStateChanged` actualiza `user` (con su rol) en cuanto termina el popup.
   const loginWithGoogle = async () => {
     const userCredential = await signInWithPopup(auth, googleProvider);
+    return userCredential.user;
+  };
+
+  const loginWithEmail = async (email, password) => {
+    const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    return userCredential.user;
+  };
+
+  const registerWithEmail = async (email, password, displayName = '') => {
+    const cleanEmail = email.trim();
+    const cleanName = displayName.trim() || 'Cliente MR. RABBIT';
+    const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+
+    try {
+      await updateProfile(userCredential.user, { displayName: cleanName });
+    } catch (profileErr) {
+      console.warn('No se pudo actualizar displayName en Firebase Auth:', profileErr);
+    }
+
+    const nowIso = new Date().toISOString();
+    const profileDoc = {
+      email: cleanEmail,
+      displayName: cleanName,
+      role: 'customer',
+      phoneNumber: '',
+      shippingAddress: {},
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    try {
+      await setDoc(doc(db, 'users', userCredential.user.uid), profileDoc);
+    } catch (docErr) {
+      console.warn('Perfil inicial sincronizado por listener:', docErr);
+    }
+
+    setUser({
+      uid: userCredential.user.uid,
+      ...profileDoc
+    });
+
     return userCredential.user;
   };
 
@@ -86,7 +123,7 @@ export function AuthProvider({ children }) {
     try {
       await signOut(auth);
     } catch (err) {
-      console.error("Error al cerrar sesión:", err);
+      console.error('Error al cerrar sesión:', err);
     }
   };
 
@@ -94,12 +131,11 @@ export function AuthProvider({ children }) {
     user,
     loading,
     loginWithGoogle,
+    loginWithEmail,
+    registerWithEmail,
     logout
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {!loading && children}
-    </AuthContext.Provider>
-  );
+  // Renderiza siempre children para no bloquear toda la tienda pública mientras resuelve Auth
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

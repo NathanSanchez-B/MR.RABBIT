@@ -1,5 +1,6 @@
-import { resolveProductImage } from "../utils/resolveImage";
+import { toCanonicalImageValue } from '../utils/resolveImage';
 import { createContext, useState, useEffect, useRef, useCallback } from 'react';
+import { toast } from 'sonner';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const CartContext = createContext();
@@ -32,7 +33,7 @@ function buildCartItemId(productId, selectedOptions) {
 }
 
 export function CartProvider({ children }) {
-  // Cargar el carrito desde localStorage en el estado inicial
+  // Cargar el carrito desde localStorage en el estado inicial y normalizar nombres de imagen
   const [cartItems, setCartItems] = useState(() => {
     const savedCart = localStorage.getItem('mr_rabbit_cart');
     if (savedCart) {
@@ -45,6 +46,7 @@ export function CartProvider({ children }) {
             return {
               ...item,
               productId: pid,
+              imageUrl: toCanonicalImageValue(item),
               freeShipping: Boolean(item.freeShipping),
               selectedOptions: normalizedOpts,
               cartItemId: item.cartItemId || buildCartItemId(pid, normalizedOpts)
@@ -96,7 +98,6 @@ export function CartProvider({ children }) {
     if (bounceTimerRef.current) {
       clearTimeout(bounceTimerRef.current);
     }
-    // Pequeño tick para reiniciar el ciclo de animación si el usuario hace clic rápido
     requestAnimationFrame(() => {
       setIsCartBouncing(true);
       bounceTimerRef.current = setTimeout(() => {
@@ -115,7 +116,9 @@ export function CartProvider({ children }) {
       .reduce((sum, item) => sum + item.quantity, 0);
 
     if (product.stock !== undefined && totalForProduct + quantity > product.stock) {
-      alert(`Lo sentimos, no hay suficiente stock disponible. Stock máximo: ${product.stock}`);
+      toast.warning(
+        `No hay suficiente stock disponible para "${product.name}". Stock máximo: ${product.stock}`
+      );
       return false;
     }
 
@@ -131,7 +134,9 @@ export function CartProvider({ children }) {
             ? {
                 ...item,
                 cartItemId: targetCartItemId,
+                price: product.price ?? item.price,
                 stock: product.stock ?? item.stock,
+                imageUrl: toCanonicalImageValue(product) || item.imageUrl,
                 freeShipping: Boolean(product.freeShipping ?? item.freeShipping),
                 selectedOptions: normalizedOptions,
                 quantity: newQty
@@ -148,7 +153,7 @@ export function CartProvider({ children }) {
           name: product.name,
           price: product.price,
           stock: product.stock,
-          imageUrl: resolveProductImage(product),
+          imageUrl: toCanonicalImageValue(product),
           category: product.category,
           petType: product.petType,
           freeShipping: Boolean(product.freeShipping),
@@ -187,7 +192,9 @@ export function CartProvider({ children }) {
         .reduce((sum, item) => sum + item.quantity, 0);
 
       if (otherLinesQty + newQuantity > currentItem.stock) {
-        alert(`Lo sentimos, no hay suficiente stock disponible. Stock máximo: ${currentItem.stock}`);
+        toast.warning(
+          `No hay suficiente stock disponible para "${currentItem.name}". Stock máximo: ${currentItem.stock}`
+        );
         return;
       }
     }
@@ -212,9 +219,13 @@ export function CartProvider({ children }) {
     );
   };
 
-  const clearCart = () => {
+  const replaceCartItems = useCallback((nextItems) => {
+    setCartItems(nextItems);
+  }, []);
+
+  const clearCart = useCallback(() => {
     setCartItems([]);
-  };
+  }, []);
 
   const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
   const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
@@ -229,6 +240,7 @@ export function CartProvider({ children }) {
     addToCart,
     removeFromCart,
     updateQuantity,
+    replaceCartItems,
     clearCart,
     cartCount,
     cartTotal,

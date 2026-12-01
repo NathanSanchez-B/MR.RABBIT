@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { ShieldCheckIcon, AlertCircleIcon, ArrowLeftIcon } from 'lucide-react';
+import {
+  ShieldCheckIcon,
+  AlertCircleIcon,
+  ArrowLeftIcon,
+  ExternalLinkIcon,
+  MailIcon
+} from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import logo from '../assets/logo.png';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import logo from '../assets/Logo.png';
 
 // Solo rutas internas relativas: segmentos [A-Za-z0-9_-] separados por una única "/".
-// Rechaza esquemas (https:), dominios protocol-relative (//evil.com), "\", "..", query y hash.
 const SAFE_REDIRECT_PATTERN = /^\/?[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/;
 
 function getSafeRedirect(rawRedirect) {
@@ -17,22 +24,93 @@ function getSafeRedirect(rawRedirect) {
   return path === '/login' ? null : path;
 }
 
+function detectEmbeddedWebView() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || navigator.vendor || '';
+  return /(FBAN|FBAV|Instagram|TikTok|BytedanceWebview|musical_ly)/i.test(ua);
+}
+
+function formatAuthError(err) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Correo o contraseña incorrectos. Verifica tus datos o crea una cuenta.';
+    case 'auth/email-already-in-use':
+      return 'Este correo ya tiene una cuenta registrada. Cambia a "Iniciar sesión".';
+    case 'auth/weak-password':
+      return 'La contraseña debe tener al menos 6 caracteres.';
+    case 'auth/invalid-email':
+      return 'Ingresa una dirección de correo electrónico válida.';
+    case 'auth/too-many-requests':
+      return 'Demasiados intentos seguidos. Espera unos minutos antes de reintentar.';
+    case 'auth/disallowed-useragent':
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'Este navegador integrado bloquea el inicio con Google. Usa tu correo y contraseña abajo o abre esta página en Safari o Chrome.';
+    case 'auth/popup-blocked':
+      return 'Tu navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes o ingresa con correo y contraseña.';
+    default:
+      return `Error de autenticación (${code || 'desconocido'}): ${err?.message || 'Inténtalo de nuevo.'}`;
+  }
+}
+
 function Login() {
-  const { user, loginWithGoogle } = useAuth();
+  const { user, loginWithGoogle, loginWithEmail, registerWithEmail } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const [authMode, setAuthMode] = useState(initialMode);
+  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isInAppWebView = detectEmbeddedWebView();
   const redirectTo = getSafeRedirect(searchParams.get('redirect'));
 
-  // Navega cuando AuthContext ya resolvió el perfil (incluido el rol desde Firestore).
-  // También cubre a un usuario que ya tenía sesión y entra a /login?redirect=...
   useEffect(() => {
     if (!user) return;
     const fallback = user.role === 'admin' ? '/admin/inventario' : '/catalogo';
     navigate(redirectTo || fallback, { replace: true });
   }, [user, redirectTo, navigate]);
+
+  const handleEmailSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError('Ingresa tu correo electrónico y contraseña.');
+      return;
+    }
+
+    if (authMode === 'register') {
+      if (displayName.trim().length < 2) {
+        setError('Ingresa tu nombre para crear tu cuenta.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (authMode === 'register') {
+        await registerWithEmail(cleanEmail, password, displayName);
+      } else {
+        await loginWithEmail(cleanEmail, password);
+      }
+    } catch (err) {
+      console.error('Error en autenticación por correo:', err);
+      setError(formatAuthError(err));
+      setIsSubmitting(false);
+    }
+  };
 
   const handleGoogleLogin = async () => {
     setIsSubmitting(true);
@@ -40,11 +118,10 @@ function Login() {
 
     try {
       await loginWithGoogle();
-      // La redirección la hace el efecto de arriba cuando `user` se actualiza.
     } catch (err) {
       console.error('Error en autenticación con Google:', err);
       if (err.code !== 'auth/popup-closed-by-user') {
-        setError(`Error de Autenticación (${err.code || 'código desconocido'}): ${err.message}`);
+        setError(formatAuthError(err));
       }
       setIsSubmitting(false);
     }
@@ -52,14 +129,10 @@ function Login() {
 
   return (
     <main className="mx-auto flex min-h-[75vh] max-w-5xl flex-col items-center justify-center px-4 py-14 pb-24 sm:px-6">
-      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 sm:p-10 shadow-sm text-center space-y-6">
-        <div className="flex flex-col items-center gap-3">
+      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 sm:p-10 shadow-sm space-y-6">
+        <div className="flex flex-col items-center text-center gap-3">
           <div className="flex size-16 items-center justify-center rounded-2xl bg-zinc-950 p-2.5 shadow-md">
-            <img
-              src={logo}
-              alt="MR. RABBIT Logo"
-              className="h-full w-auto object-contain"
-            />
+            <img src={logo} alt="MR. RABBIT Logo" className="h-full w-auto object-contain" />
           </div>
           <Badge className="bg-purple-100 text-primary hover:bg-purple-100 font-bold">
             Nutrición Especializada
@@ -68,13 +141,26 @@ function Login() {
             MR. RABBIT
           </h1>
           <p className="text-sm text-zinc-600 leading-relaxed m-0">
-            Ingresa a tu cuenta para gestionar tus pedidos de Conejina, henos selectos y paquetes con
-            envío gratis para conejos y cuyos.
+            Ingresa o crea tu cuenta para completar tu compra y dar seguimiento a tus pedidos.
           </p>
         </div>
 
+        {isInAppWebView && (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-left text-xs text-amber-950 leading-relaxed">
+            <ExternalLinkIcon className="size-4 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <strong className="font-bold block mb-0.5">
+                Navegador de red social detectado
+              </strong>
+              Si usas Google, abre esta página en <strong>Safari o Chrome</strong> (menú{' '}
+              <strong>⋯</strong> arriba a la derecha), o ingresa aquí mismo con tu correo y
+              contraseña.
+            </div>
+          </div>
+        )}
+
         {redirectTo && (
-          <div className="rounded-xl border border-purple-200 bg-purple-50/60 px-3.5 py-2.5 text-xs font-medium text-purple-950">
+          <div className="rounded-xl border border-purple-200 bg-purple-50/60 px-3.5 py-2.5 text-center text-xs font-medium text-purple-950">
             Inicia sesión para continuar hacia <strong>{redirectTo}</strong>.
           </div>
         )}
@@ -86,7 +172,118 @@ function Login() {
           </div>
         )}
 
-        <div className="space-y-3 pt-1">
+        {/* Selector Iniciar sesión / Crear cuenta */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-zinc-200 bg-zinc-100 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode('login');
+              setError('');
+            }}
+            className={`rounded-xl py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              authMode === 'login'
+                ? 'bg-[#8e22bb] text-white'
+                : 'text-zinc-600 hover:text-zinc-950'
+            }`}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode('register');
+              setError('');
+            }}
+            className={`rounded-xl py-2 text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              authMode === 'register'
+                ? 'bg-[#8e22bb] text-white'
+                : 'text-zinc-600 hover:text-zinc-950'
+            }`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        {/* Formulario Correo y Contraseña */}
+        <form onSubmit={handleEmailSubmit} className="space-y-3.5 text-left">
+          {authMode === 'register' && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="auth-name" className="text-xs font-bold text-zinc-800">
+                Nombre completo *
+              </Label>
+              <Input
+                id="auth-name"
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                placeholder="Ej. Sofía Hernández"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                required
+                className="rounded-xl h-11"
+              />
+            </div>
+          )}
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="auth-email" className="text-xs font-bold text-zinc-800">
+              Correo electrónico *
+            </Label>
+            <Input
+              id="auth-email"
+              type="email"
+              autoComplete="email"
+              placeholder="tucorreo@ejemplo.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="rounded-xl h-11"
+            />
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="auth-password" className="text-xs font-bold text-zinc-800">
+              Contraseña {authMode === 'register' ? '(mín. 6 caracteres) *' : '*'}
+            </Label>
+            <Input
+              id="auth-password"
+              type="password"
+              autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+              placeholder="••••••••"
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="rounded-xl h-11"
+            />
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 h-12"
+          >
+            <MailIcon className="size-4 shrink-0" />
+            <span>
+              {isSubmitting
+                ? 'Conectando...'
+                : authMode === 'register'
+                  ? 'Crear cuenta con correo'
+                  : 'Ingresar con correo'}
+            </span>
+          </Button>
+        </form>
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-zinc-200" />
+          <span className="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            o continúa con
+          </span>
+          <div className="flex-grow border-t border-zinc-200" />
+        </div>
+
+        <div className="space-y-3">
           <Button
             type="button"
             variant="outline"
@@ -121,12 +318,12 @@ function Login() {
           </Button>
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
-            <ShieldCheckIcon className="size-3.5 text-primary" />
+            <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
             <span>Acceso seguro respaldado por Firebase Authentication</span>
           </div>
         </div>
 
-        <div className="pt-3 border-t border-zinc-100">
+        <div className="pt-3 border-t border-zinc-100 text-center">
           <Link
             to="/catalogo"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-primary no-underline"

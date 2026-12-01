@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import AdminRoute from './components/AdminRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
@@ -20,9 +21,11 @@ const About = lazy(() => import('./pages/About'));
 const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const MyOrders = lazy(() => import('./pages/MyOrders'));
 const CheckoutResult = lazy(() => import('./pages/CheckoutResult'));
 const AdminInventory = lazy(() => import('./pages/AdminInventory'));
 const AdminOrders = lazy(() => import('./pages/AdminOrders'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 import './App.css';
 
@@ -37,6 +40,56 @@ function RouteLoader() {
   );
 }
 
+function AppRoutes() {
+  const location = useLocation();
+
+  return (
+    <div className="main-content">
+      <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/quienes-somos" element={<About />} />
+            <Route path="/nosotros" element={<About />} />
+            <Route path="/mayoreo" element={<Wholesale />} />
+            <Route path="/catalogo" element={<Catalog />} />
+            <Route path="/producto/:id" element={<ProductDetail />} />
+            <Route path="/carrito" element={<CartPage />} />
+            <Route path="/cuidados" element={<CareGuide />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/registro" element={<Register />} />
+            <Route path="/mis-pedidos" element={<MyOrders />} />
+            <Route
+              path="/admin/inventario"
+              element={
+                <AdminRoute>
+                  <AdminInventory />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/pedidos"
+              element={
+                <AdminRoute>
+                  <AdminOrders />
+                </AdminRoute>
+              }
+            />
+
+            {/* Resultados de pago (MercadoPago) */}
+            <Route path="/pago/exito" element={<CheckoutResult />} />
+            <Route path="/pago/fallo" element={<CheckoutResult />} />
+            <Route path="/pago/pendiente" element={<CheckoutResult />} />
+
+            {/* Ruta 404 para enlaces inexistentes */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -45,43 +98,7 @@ function App() {
           {/* Estructura base del Layout */}
           <Navbar />
 
-          <div className="main-content">
-            <Suspense fallback={<RouteLoader />}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/quienes-somos" element={<About />} />
-                <Route path="/nosotros" element={<About />} />
-                <Route path="/mayoreo" element={<Wholesale />} />
-                <Route path="/catalogo" element={<Catalog />} />
-                <Route path="/producto/:id" element={<ProductDetail />} />
-                <Route path="/carrito" element={<CartPage />} />
-                <Route path="/cuidados" element={<CareGuide />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/registro" element={<Register />} />
-                <Route
-                  path="/admin/inventario"
-                  element={
-                    <AdminRoute>
-                      <AdminInventory />
-                    </AdminRoute>
-                  }
-                />
-                <Route
-                  path="/admin/pedidos"
-                  element={
-                    <AdminRoute>
-                      <AdminOrders />
-                    </AdminRoute>
-                  }
-                />
-
-                {/* Resultados de pago (MercadoPago) */}
-                <Route path="/pago/exito" element={<CheckoutResult />} />
-                <Route path="/pago/fallo" element={<CheckoutResult />} />
-                <Route path="/pago/pendiente" element={<CheckoutResult />} />
-              </Routes>
-            </Suspense>
-          </div>
+          <AppRoutes />
 
           <Footer />
           <WhatsAppButton />

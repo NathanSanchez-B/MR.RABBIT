@@ -5,8 +5,7 @@ function Register() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Redirigir automáticamente a Login ya que ahora usamos autenticación única con Google
-    navigate('/login', { replace: true });
+    navigate('/login?mode=register', { replace: true });
   }, [navigate]);
 
   return null;

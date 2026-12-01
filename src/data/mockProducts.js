@@ -1,17 +1,5 @@
-import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
-import conejinaEspecialImg from '../assets/conejina-especial.jpg';
-import conejinaPremiumImg from '../assets/conejina-premium.jpg';
-import henoAvenaImg from '../assets/heno-avena.jpg';
-import tuboParaRoerImg from '../assets/tubo-para-roer.jpg';
-import mixBotanicoImg from '../assets/mix-botanico.jpg';
-import mixFloresPremiumImg from '../assets/mix-flores-premium.jpg';
-import snackTartaPremiumImg from '../assets/snack-tarta-premium.jpg';
-import pelletsAlfalfaImg from '../assets/pellets-alfalfa.jpg';
-import arnesConejoImg from '../assets/arnes-conejo.jpg';
-import sustratoNakaiImg from '../assets/sustrato-nakai.jpg';
-import heneraColganteImg from '../assets/henera-colgante.jpg';
-
-// Catálogo base de respaldo (usado en desarrollo local y para sincronización inicial desde Admin)
+// Catálogo base de respaldo (usado en desarrollo local y para sincronización inicial desde Admin).
+// Usa nombres de archivo canónicos resueltos mediante resolveProductImage() para evitar guardar hashes efímeros de Vite en Firestore.
 export const MOCK_PRODUCTS = [
   {
     productId: 'prod_1',
@@ -22,7 +10,7 @@ export const MOCK_PRODUCTS = [
     stock: 22,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: conejinaClasicaImg,
+    imageUrl: 'conejina-clasica.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -38,7 +26,7 @@ export const MOCK_PRODUCTS = [
     stock: 20,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: conejinaEspecialImg,
+    imageUrl: 'conejina-especial.jpg',
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -54,7 +42,7 @@ export const MOCK_PRODUCTS = [
     stock: 15,
     petType: 'conejos',
     category: 'alimentacion',
-    imageUrl: conejinaPremiumImg,
+    imageUrl: 'conejina-premium.jpg',
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -70,7 +58,7 @@ export const MOCK_PRODUCTS = [
     stock: 25,
     petType: 'conejos',
     category: 'heno',
-    imageUrl: henoAvenaImg,
+    imageUrl: 'heno-avena.jpg',
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -86,7 +74,7 @@ export const MOCK_PRODUCTS = [
     stock: 14,
     petType: 'conejos',
     category: 'snacks',
-    imageUrl: tuboParaRoerImg,
+    imageUrl: 'tubo-para-roer.jpg',
     isNew: false,
     isPromo: true,
     freeShipping: false,
@@ -102,7 +90,7 @@ export const MOCK_PRODUCTS = [
     stock: 18,
     petType: 'cuyos',
     category: 'alimentacion',
-    imageUrl: mixBotanicoImg,
+    imageUrl: 'mix-botanico.jpg',
     isNew: true,
     isPromo: false,
     freeShipping: false,
@@ -118,7 +106,7 @@ export const MOCK_PRODUCTS = [
     stock: 12,
     petType: 'conejos',
     category: 'paquetes',
-    imageUrl: conejinaEspecialImg,
+    imageUrl: 'conejina-especial.jpg',
     isNew: false,
     isPromo: true,
     freeShipping: true,
@@ -148,7 +136,7 @@ export const MOCK_PRODUCTS = [
     stock: 8,
     petType: 'conejos',
     category: 'accesorios',
-    imageUrl: arnesConejoImg,
+    imageUrl: 'arnes-conejo.jpg',
     isNew: false,
     isPromo: true,
     freeShipping: false,
@@ -164,7 +152,7 @@ export const MOCK_PRODUCTS = [
     stock: 16,
     petType: 'conejos',
     category: 'snacks',
-    imageUrl: mixFloresPremiumImg,
+    imageUrl: 'mix-flores-premium.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -180,7 +168,7 @@ export const MOCK_PRODUCTS = [
     stock: 20,
     petType: 'conejos',
     category: 'snacks',
-    imageUrl: snackTartaPremiumImg,
+    imageUrl: 'snack-tarta-premium.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -196,7 +184,7 @@ export const MOCK_PRODUCTS = [
     stock: 19,
     petType: 'cuyos',
     category: 'alimentacion',
-    imageUrl: pelletsAlfalfaImg,
+    imageUrl: 'pellets-alfalfa.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -212,7 +200,7 @@ export const MOCK_PRODUCTS = [
     stock: 15,
     petType: 'conejos',
     category: 'accesorios',
-    imageUrl: sustratoNakaiImg,
+    imageUrl: 'sustrato-nakai.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,
@@ -228,7 +216,7 @@ export const MOCK_PRODUCTS = [
     stock: 10,
     petType: 'conejos',
     category: 'accesorios',
-    imageUrl: heneraColganteImg,
+    imageUrl: 'henera-colgante.jpg',
     isNew: false,
     isPromo: false,
     freeShipping: false,

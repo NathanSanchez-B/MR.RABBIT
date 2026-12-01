@@ -1,10 +1,11 @@
-import { resolveProductImage } from "../utils/resolveImage";
+import { resolveProductImage, toCanonicalImageValue } from '../utils/resolveImage';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { auth, db } from '../services/firebase';
 import {
   collection,
   addDoc,
+  getDoc,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -31,13 +32,16 @@ import {
   CheckCircle2Icon,
   SearchIcon,
   BoxesIcon,
-  ShieldAlertIcon
+  ShieldAlertIcon,
+  LayoutTemplateIcon,
+  SaveIcon,
+  RotateCcwIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -73,55 +77,63 @@ import {
   TableRow
 } from '@/components/ui/table';
 import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
-
-// Galería adicional de activos listos en src/assets/ para reutilizar en un clic
-import snackManzanaImg from '../assets/snack-manzana.jpg';
-import snackZanahoriaImg from '../assets/snack-zanahoria.jpg';
-import snackKiwiImg from '../assets/snack-kiwi.jpg';
-import snackPlatanoImg from '../assets/snack-platano.jpg';
-import snackMixTropicalImg from '../assets/snack-mix-tropical.jpg';
-import snackHibiscusImg from '../assets/snack-hibiscus.jpg';
-import snackManzanillaImg from '../assets/snack-manzanilla.jpg';
-import snackRosasImg from '../assets/snack-rosas.jpg';
-import snackCalendulaImg from '../assets/snack-calendula.jpg';
-import snackMiniBitesImg from '../assets/snack-mini-bites.jpg';
-import snackMixManzanaImg from '../assets/snack-mix-manzana.jpg';
-import snackMixLufaImg from '../assets/snack-mix-lufa.jpg';
-import galletaHierbasRosasImg from '../assets/galleta-hierbas-rosas.jpg';
-import jugueteColganteRoerImg from '../assets/juguete-colgante-roer.jpg';
-import palitosPremiumRoerImg from '../assets/palitos-premium-roer.jpg';
-import cuboCalcioImg from '../assets/cubo-calcio.jpg';
-import piedraSalHimalayaImg from '../assets/piedra-sal-himalaya.jpg';
-import cepilloMascotasImg from '../assets/cepillo-mascotas.jpg';
-import guanteCepilloImg from '../assets/guante-cepillo.jpg';
-import cortaunasConejoImg from '../assets/cortaunas-conejo.jpg';
+import { DEFAULT_HOME_SETTINGS, normalizeHomeSettings } from '../data/homeSettings';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
 const LOGS_STORAGE_KEY = 'mr_rabbit_inventory_logs_v1';
 const ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
 const ALLOWED_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 
+// Galería adicional con nombres canónicos de src/assets/ (nunca rutas efímeras con hash de Vite)
 const EXTRA_GALLERY_IMAGES = [
-  { label: 'Snack Manzana 60 g', url: snackManzanaImg },
-  { label: 'Snack Zanahoria 75 g', url: snackZanahoriaImg },
-  { label: 'Snack Kiwi 60 g', url: snackKiwiImg },
-  { label: 'Snack Plátano 75 g', url: snackPlatanoImg },
-  { label: 'Snack Mix Tropical 120 g', url: snackMixTropicalImg },
-  { label: 'Snack Hibiscus 40 g', url: snackHibiscusImg },
-  { label: 'Snack Manzanilla', url: snackManzanillaImg },
-  { label: 'Snack Rosas 20 g', url: snackRosasImg },
-  { label: 'Snack Caléndula 20 g', url: snackCalendulaImg },
-  { label: 'Snack Mini Bites 40 g', url: snackMiniBitesImg },
-  { label: 'Mix Galletas y Manzana', url: snackMixManzanaImg },
-  { label: 'Mix Lufa y Papaya', url: snackMixLufaImg },
-  { label: 'Galleta Hierbas y Rosas', url: galletaHierbasRosasImg },
-  { label: 'Colgante para Roer', url: jugueteColganteRoerImg },
-  { label: 'Palitos Premium Rosas y Menta', url: palitosPremiumRoerImg },
-  { label: 'Cubos de Calcio Mineral', url: cuboCalcioImg },
-  { label: 'Piedra Sal del Himalaya', url: piedraSalHimalayaImg },
-  { label: 'Cepillo Autolimpieza', url: cepilloMascotasImg },
-  { label: 'Guante Cepillo', url: guanteCepilloImg },
-  { label: 'Cortauñas Mascota', url: cortaunasConejoImg }
+  { label: 'Snack Manzana 60 g', url: 'snack-manzana.jpg' },
+  { label: 'Snack Zanahoria 75 g', url: 'snack-zanahoria.jpg' },
+  { label: 'Snack Kiwi 60 g', url: 'snack-kiwi.jpg' },
+  { label: 'Snack Plátano 75 g', url: 'snack-platano.jpg' },
+  { label: 'Snack Mix Tropical 120 g', url: 'snack-mix-tropical.jpg' },
+  { label: 'Snack Hibiscus 40 g', url: 'snack-hibiscus.jpg' },
+  { label: 'Snack Manzanilla', url: 'snack-manzanilla.jpg' },
+  { label: 'Snack Rosas 20 g', url: 'snack-rosas.jpg' },
+  { label: 'Snack Caléndula 20 g', url: 'snack-calendula.jpg' },
+  { label: 'Snack Mini Bites 40 g', url: 'snack-mini-bites.jpg' },
+  { label: 'Mix Galletas y Manzana', url: 'snack-mix-manzana.jpg' },
+  { label: 'Mix Lufa y Papaya', url: 'snack-mix-lufa.jpg' },
+  { label: 'Galleta Hierbas y Rosas', url: 'galleta-hierbas-rosas.jpg' },
+  { label: 'Colgante para Roer', url: 'juguete-colgante-roer.jpg' },
+  { label: 'Palitos Premium Rosas y Menta', url: 'palitos-premium-roer.jpg' },
+  { label: 'Cubos de Calcio Mineral', url: 'cubo-calcio.jpg' },
+  { label: 'Piedra Sal del Himalaya', url: 'piedra-sal-himalaya.jpg' },
+  { label: 'Cepillo Autolimpieza', url: 'cepillo-mascotas.jpg' },
+  { label: 'Guante Cepillo', url: 'guante-cepillo.jpg' },
+  { label: 'Cortauñas Mascota', url: 'cortaunas-conejo.jpg' }
+];
+
+const HOME_SECTION_ITEMS = [
+  {
+    key: 'novedades',
+    title: 'Sección Novedades',
+    description: 'Muestra los productos activos marcados con el switch "Mostrar en Novedades".'
+  },
+  {
+    key: 'comparativa',
+    title: 'Comparativa Nutricional de Conejinas',
+    description: 'Tabla comparativa entre Conejina Clásica, Especial y Premium.'
+  },
+  {
+    key: 'paquetes',
+    title: 'Paquetes Configurables',
+    description: 'Muestra los paquetes activos creados en inventario con opciones elegibles.'
+  },
+  {
+    key: 'categorias',
+    title: 'Explorar por Categoría',
+    description: 'Tarjetas de acceso rápido a Alimentación, Henos, Snacks e Higiene.'
+  },
+  {
+    key: 'mayoreoBanner',
+    title: 'Banner de Distribución y Mayoreo (B2B)',
+    description: 'Bloque inferior con acceso directo al cotizador mayorista para negocios.'
+  }
 ];
 
 const DEFAULT_BUNDLE_GROUP = () => ({ label: 'Complemento', choicesText: '' });
@@ -247,6 +259,12 @@ function AdminInventory() {
 
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
 
+  // Pestaña activa del panel ('inventory' | 'home') y formulario de settings/home
+  const [activeAdminTab, setActiveAdminTab] = useState('inventory');
+  const [homeForm, setHomeForm] = useState(() => normalizeHomeSettings(DEFAULT_HOME_SETTINGS));
+  const [homeSettingsLoaded, setHomeSettingsLoaded] = useState(false);
+  const [isSavingHome, setIsSavingHome] = useState(false);
+
   const appendLog = (entry) => {
     setLogs((prev) => {
       const next = [entry, ...prev].slice(0, 60);
@@ -259,11 +277,26 @@ function AdminInventory() {
     });
   };
 
-  // 1. Escucha en tiempo real de Firestore sin excluir documentos sin createdAt
+  // 1. Escucha en tiempo real de Firestore sin excluir documentos sin createdAt + carga de settings/home
   useEffect(() => {
     if (!user || user.role !== 'admin') {
       return undefined;
     }
+
+    let cancelled = false;
+
+    getDoc(doc(db, 'settings', 'home'))
+      .then((snap) => {
+        if (cancelled) return;
+        if (snap.exists()) {
+          setHomeForm(normalizeHomeSettings(snap.data()));
+        }
+        setHomeSettingsLoaded(true);
+      })
+      .catch((error) => {
+        console.warn('No se pudo leer settings/home (se usarán valores por defecto):', error);
+        if (!cancelled) setHomeSettingsLoaded(true);
+      });
 
     const productsColRef = collection(db, 'products');
     const unsubscribe = onSnapshot(
@@ -288,7 +321,10 @@ function AdminInventory() {
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [user]);
 
   // Filtro local rápido del listado de inventario
@@ -316,27 +352,30 @@ function AdminInventory() {
     );
   }, [products]);
 
-  // Galería unificada de imágenes únicas ya subidas en Firestore/Cloudinary + catálogo local
+  // Galería unificada de imágenes únicas con nombres canónicos o URLs de Cloudinary
   const availableGalleryImages = useMemo(() => {
     const seen = new Set();
     const list = [];
 
     for (const p of products) {
-      if (p.imageUrl && !seen.has(p.imageUrl)) {
-        seen.add(p.imageUrl);
-        list.push({ label: p.name || 'Foto en Firestore', url: p.imageUrl });
+      const canonical = toCanonicalImageValue(p.imageUrl);
+      if (canonical && !seen.has(canonical)) {
+        seen.add(canonical);
+        list.push({ label: p.name || 'Foto en Firestore', url: canonical });
       }
     }
     for (const item of MOCK_PRODUCTS) {
-      if (item.imageUrl && !seen.has(item.imageUrl)) {
-        seen.add(item.imageUrl);
-        list.push({ label: item.name, url: item.imageUrl });
+      const canonical = toCanonicalImageValue(item.imageUrl);
+      if (canonical && !seen.has(canonical)) {
+        seen.add(canonical);
+        list.push({ label: item.name, url: canonical });
       }
     }
     for (const extra of EXTRA_GALLERY_IMAGES) {
-      if (extra.url && !seen.has(extra.url)) {
-        seen.add(extra.url);
-        list.push(extra);
+      const canonical = toCanonicalImageValue(extra.url);
+      if (canonical && !seen.has(canonical)) {
+        seen.add(canonical);
+        list.push({ label: extra.label, url: canonical });
       }
     }
     return list;
@@ -396,6 +435,19 @@ function AdminInventory() {
     setShowProductDialog(true);
   };
 
+  const openBundleCreateDialog = () => {
+    resetFormState();
+    setDialogMode('create');
+    setNewCategory('paquetes');
+    setIsBundle(true);
+    setFreeShipping(true);
+    setBundleGroups([
+      { label: 'Complemento 1 kg', choicesText: 'Heno de avena 1 kg, Conejina Clásica 1 kg' },
+      { label: 'Snack a elegir', choicesText: 'Manzana deshidratada, Zanahoria deshidratada' }
+    ]);
+    setShowProductDialog(true);
+  };
+
   const openEditDialog = (product) => {
     setEditingProduct(product);
     setDialogMode('create');
@@ -406,7 +458,7 @@ function AdminInventory() {
     setNewCategory(product.category || 'alimentacion');
     setNewDesc(product.description || '');
     setImageFile(null);
-    setSelectedExistingImageUrl(product.imageUrl || '');
+    setSelectedExistingImageUrl(toCanonicalImageValue(product.imageUrl || ''));
     setShowExistingGallery(false);
     setIsNew(Boolean(product.isNew));
     setIsPromo(Boolean(product.isPromo));
@@ -481,7 +533,7 @@ function AdminInventory() {
           stock: Number(item.stock) || 0,
           petType: item.petType || 'conejos',
           category: item.category || 'alimentacion',
-          imageUrl: item.imageUrl || '',
+          imageUrl: toCanonicalImageValue(item.imageUrl || ''),
           isNew: Boolean(item.isNew),
           isPromo: Boolean(item.isPromo),
           freeShipping: Boolean(item.freeShipping),
@@ -675,6 +727,7 @@ function AdminInventory() {
       if (imageFile) {
         publicUrl = await uploadProductImage(imageFile);
       }
+      publicUrl = toCanonicalImageValue(publicUrl);
 
       const nowIso = new Date().toISOString();
       const productPayload = {
@@ -865,7 +918,54 @@ function AdminInventory() {
   };
 
   const activeCount = products.filter((p) => p.isActive !== false).length;
+  const bundleCount = products.filter((p) => p.isBundle === true && p.isActive !== false).length;
   const lowStockCount = products.filter((p) => Number(p.stock || 0) < 5).length;
+
+  const handleToggleHomeSection = (sectionKey, checked) => {
+    setHomeForm((prev) => ({
+      ...prev,
+      sections: {
+        ...prev.sections,
+        [sectionKey]: Boolean(checked)
+      }
+    }));
+  };
+
+  const handleRestoreDefaultHero = () => {
+    setHomeForm((prev) => ({
+      ...prev,
+      heroTitle: DEFAULT_HOME_SETTINGS.heroTitle,
+      heroSubtitle: DEFAULT_HOME_SETTINGS.heroSubtitle
+    }));
+    toast.info('Textos del Hero restaurados a los valores por defecto. Pulsa Guardar para aplicar.');
+  };
+
+  const handleSaveHomeSettings = async (e) => {
+    e.preventDefault();
+    const normalized = normalizeHomeSettings(homeForm);
+
+    setIsSavingHome(true);
+    try {
+      await setDoc(
+        doc(db, 'settings', 'home'),
+        {
+          heroTitle: normalized.heroTitle,
+          heroSubtitle: normalized.heroSubtitle,
+          sections: normalized.sections,
+          updatedAt: new Date().toISOString(),
+          updatedBy: user.uid
+        },
+        { merge: true }
+      );
+      setHomeForm(normalized);
+      toast.success('Configuración de portada guardada y publicada en vivo.');
+    } catch (error) {
+      console.error('Error al guardar settings/home:', error);
+      toast.error(`No se pudo guardar la configuración de portada: ${error.message}`);
+    } finally {
+      setIsSavingHome(false);
+    }
+  };
 
   return (
     <main className="min-h-screen w-full bg-zinc-50 text-zinc-900 pb-20">
@@ -877,10 +977,10 @@ function AdminInventory() {
               Panel de Administración
             </span>
             <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
-              Inventario
+              Inventario y Portada
             </h1>
             <p className="text-xs sm:text-sm text-zinc-600 mt-1 m-0">
-              {products.length} productos · {activeCount} activos ·{' '}
+              {products.length} productos · {activeCount} activos · {bundleCount} paquetes ·{' '}
               <span className={lowStockCount > 0 ? 'font-bold text-rose-600' : ''}>
                 {lowStockCount} con stock bajo
               </span>
@@ -905,6 +1005,16 @@ function AdminInventory() {
 
             <Button
               type="button"
+              variant="outline"
+              className="min-h-[42px] rounded-full gap-2 border-purple-300 bg-white text-[#8e22bb] hover:bg-purple-50 font-bold px-4 text-xs sm:text-sm"
+              onClick={openBundleCreateDialog}
+            >
+              <PackageIcon className="size-4" />
+              Nuevo Paquete
+            </Button>
+
+            <Button
+              type="button"
               className="min-h-[42px] rounded-full gap-2 bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold px-5 text-xs sm:text-sm"
               onClick={() => openCreateDialog(products.length > 0 ? 'restock' : 'create')}
             >
@@ -913,6 +1023,43 @@ function AdminInventory() {
             </Button>
           </div>
         </header>
+
+        {/* Selector de Pestaña: Inventario vs Configurar Portada */}
+        <div
+          role="tablist"
+          aria-label="Secciones del panel administrativo"
+          className="inline-flex w-full sm:w-auto rounded-2xl border border-zinc-200 bg-white p-1.5 gap-1.5 shadow-2xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeAdminTab === 'inventory'}
+            onClick={() => setActiveAdminTab('inventory')}
+            className={`flex-1 sm:flex-none inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
+              activeAdminTab === 'inventory'
+                ? 'bg-[#8e22bb] text-white shadow-xs'
+                : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+            }`}
+          >
+            <BoxesIcon className="size-4 shrink-0" />
+            <span>Inventario y Paquetes</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeAdminTab === 'home'}
+            onClick={() => setActiveAdminTab('home')}
+            className={`flex-1 sm:flex-none inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
+              activeAdminTab === 'home'
+                ? 'bg-[#8e22bb] text-white shadow-xs'
+                : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+            }`}
+          >
+            <LayoutTemplateIcon className="size-4 shrink-0" />
+            <span>Configurar Portada</span>
+          </button>
+        </div>
 
         {/* Modal "+ Nuevo Producto" con 2 modos claros: Reabastecer existente / Producto nuevo */}
         <Dialog
@@ -1260,60 +1407,93 @@ function AdminInventory() {
                     </Select>
                   </div>
 
-                  {/* Etiquetas comerciales y configuración de Paquete */}
-                  <div className="sm:col-span-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 grid gap-3">
+                  {/* Switches comerciales y configuración de Paquete */}
+                  <div className="sm:col-span-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 sm:p-4 grid gap-3">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
-                      Destacados, Envío y Paquetes
+                      Controles de Portada, Paquete y Envío
                     </span>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <Checkbox
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+                        <div className="min-w-0">
+                          <Label
+                            htmlFor="flag-isNew"
+                            className="cursor-pointer text-xs font-bold text-[#1e082b] block"
+                          >
+                            Mostrar en Novedades
+                          </Label>
+                          <span className="text-[11px] text-zinc-500 block leading-tight mt-0.5">
+                            Aparece en la vitrina de Novedades del inicio
+                          </span>
+                        </div>
+                        <Switch
                           id="flag-isNew"
                           checked={isNew}
                           onCheckedChange={(checked) => setIsNew(Boolean(checked))}
                         />
-                        <Label htmlFor="flag-isNew" className="cursor-pointer text-xs font-semibold">
-                          Novedad (Nuevo lanzamiento)
-                        </Label>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
-                        <Checkbox
-                          id="flag-isPromo"
-                          checked={isPromo}
-                          onCheckedChange={(checked) => setIsPromo(Boolean(checked))}
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+                        <div className="min-w-0">
+                          <Label
+                            htmlFor="flag-isBundle"
+                            className="cursor-pointer text-xs font-bold text-[#1e082b] block"
+                          >
+                            Es Paquete Configurable
+                          </Label>
+                          <span className="text-[11px] text-zinc-500 block leading-tight mt-0.5">
+                            Publica el paquete con selectores en portada
+                          </span>
+                        </div>
+                        <Switch
+                          id="flag-isBundle"
+                          checked={isBundle}
+                          onCheckedChange={(checked) => {
+                            const nextVal = Boolean(checked);
+                            setIsBundle(nextVal);
+                            if (nextVal && !editingProduct) {
+                              setNewCategory('paquetes');
+                            }
+                          }}
                         />
-                        <Label htmlFor="flag-isPromo" className="cursor-pointer text-xs font-semibold">
-                          Promoción / Oferta destacada
-                        </Label>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
-                        <Checkbox
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+                        <div className="min-w-0">
+                          <Label
+                            htmlFor="flag-freeShipping"
+                            className="cursor-pointer text-xs font-bold text-[#1e082b] block"
+                          >
+                            Envío Gratis
+                          </Label>
+                          <span className="text-[11px] text-zinc-500 block leading-tight mt-0.5">
+                            Exime el cargo de envío nacional para este ítem
+                          </span>
+                        </div>
+                        <Switch
                           id="flag-freeShipping"
                           checked={freeShipping}
                           onCheckedChange={(checked) => setFreeShipping(Boolean(checked))}
                         />
-                        <Label
-                          htmlFor="flag-freeShipping"
-                          className="cursor-pointer text-xs font-semibold"
-                        >
-                          Envío Gratis incluido
-                        </Label>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
-                        <Checkbox
-                          id="flag-isBundle"
-                          checked={isBundle}
-                          onCheckedChange={(checked) => setIsBundle(Boolean(checked))}
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+                        <div className="min-w-0">
+                          <Label
+                            htmlFor="flag-isPromo"
+                            className="cursor-pointer text-xs font-bold text-[#1e082b] block"
+                          >
+                            Promoción Destacada
+                          </Label>
+                          <span className="text-[11px] text-zinc-500 block leading-tight mt-0.5">
+                            Muestra etiqueta de oferta especial en catálogo
+                          </span>
+                        </div>
+                        <Switch
+                          id="flag-isPromo"
+                          checked={isPromo}
+                          onCheckedChange={(checked) => setIsPromo(Boolean(checked))}
                         />
-                        <Label
-                          htmlFor="flag-isBundle"
-                          className="cursor-pointer text-xs font-semibold"
-                        >
-                          Paquete Configurable (con opciones)
-                        </Label>
                       </div>
                     </div>
 
@@ -1325,7 +1505,7 @@ function AdminInventory() {
                               Opciones configurables del paquete
                             </p>
                             <p className="text-[11px] text-zinc-500 m-0">
-                              Escribe las opciones separadas por coma.
+                              Define cada selector (ej. &ldquo;Complemento 1 kg&rdquo;) y separa sus opciones con comas.
                             </p>
                           </div>
                           <Button
@@ -1341,54 +1521,79 @@ function AdminInventory() {
                         </div>
 
                         <div className="grid gap-2.5">
-                          {bundleGroups.map((group, index) => (
-                            <div
-                              key={index}
-                              className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-end rounded-xl border border-zinc-200 bg-white p-3"
-                            >
-                              <div className="grid gap-1">
-                                <Label htmlFor={`bundle-label-${index}`} className="text-xs">
-                                  Nombre del selector
-                                </Label>
-                                <Input
-                                  id={`bundle-label-${index}`}
-                                  type="text"
-                                  placeholder="Ej. Complemento 1 kg"
-                                  value={group.label}
-                                  onChange={(e) =>
-                                    handleBundleGroupChange(index, 'label', e.target.value)
-                                  }
-                                />
-                              </div>
+                          {bundleGroups.map((group, index) => {
+                            const previewChoices = group.choicesText
+                              .split(',')
+                              .map((c) => c.trim())
+                              .filter(Boolean);
 
-                              <div className="grid gap-1">
-                                <Label htmlFor={`bundle-choices-${index}`} className="text-xs">
-                                  Opciones (separadas por coma)
-                                </Label>
-                                <Input
-                                  id={`bundle-choices-${index}`}
-                                  type="text"
-                                  placeholder="Heno de avena 1 kg, Conejina Clásica 1 kg"
-                                  value={group.choicesText}
-                                  onChange={(e) =>
-                                    handleBundleGroupChange(index, 'choicesText', e.target.value)
-                                  }
-                                />
-                              </div>
-
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                disabled={bundleGroups.length <= 1}
-                                onClick={() => handleRemoveBundleGroup(index)}
-                                aria-label="Eliminar selector"
-                                className="text-destructive hover:text-destructive"
+                            return (
+                              <div
+                                key={index}
+                                className="rounded-xl border border-zinc-200 bg-white p-3 space-y-2"
                               >
-                                <Trash2Icon className="size-4" />
-                              </Button>
-                            </div>
-                          ))}
+                                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-end">
+                                  <div className="grid gap-1">
+                                    <Label htmlFor={`bundle-label-${index}`} className="text-xs">
+                                      Nombre del selector
+                                    </Label>
+                                    <Input
+                                      id={`bundle-label-${index}`}
+                                      type="text"
+                                      placeholder="Ej. Complemento 1 kg"
+                                      value={group.label}
+                                      onChange={(e) =>
+                                        handleBundleGroupChange(index, 'label', e.target.value)
+                                      }
+                                    />
+                                  </div>
+
+                                  <div className="grid gap-1">
+                                    <Label htmlFor={`bundle-choices-${index}`} className="text-xs">
+                                      Opciones (separadas por coma)
+                                    </Label>
+                                    <Input
+                                      id={`bundle-choices-${index}`}
+                                      type="text"
+                                      placeholder="Heno de avena 1 kg, Conejina Clásica 1 kg"
+                                      value={group.choicesText}
+                                      onChange={(e) =>
+                                        handleBundleGroupChange(index, 'choicesText', e.target.value)
+                                      }
+                                    />
+                                  </div>
+
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    disabled={bundleGroups.length <= 1}
+                                    onClick={() => handleRemoveBundleGroup(index)}
+                                    aria-label="Eliminar selector"
+                                    className="text-destructive hover:text-destructive"
+                                  >
+                                    <Trash2Icon className="size-4" />
+                                  </Button>
+                                </div>
+
+                                {previewChoices.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                    <span className="text-[10px] font-semibold text-zinc-400 mr-1">
+                                      Vista previa ({previewChoices.length}):
+                                    </span>
+                                    {previewChoices.map((choice, cIdx) => (
+                                      <span
+                                        key={`${choice}-${cIdx}`}
+                                        className="rounded-full bg-[#faf7fc] border border-[#8e22bb]/20 px-2 py-0.5 text-[10px] font-semibold text-[#8e22bb]"
+                                      >
+                                        {choice}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -1538,33 +1743,35 @@ function AdminInventory() {
           </DialogContent>
         </Dialog>
 
-        {/* Banner de sincronización inicial si faltan productos locales en Firestore */}
-        {missingInitialProducts.length > 0 && (
-          <div className="rounded-[24px] border border-purple-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-[#8e22bb] block mb-0.5">
-                Sincronización Catálogo &harr; Inventario
-              </span>
-              <p className="text-xs sm:text-sm text-zinc-700 m-0">
-                Hay <strong>{missingInitialProducts.length} productos</strong> del catálogo base que
-                aún no están en Firestore. Sincronízalos en un clic para administrar su stock,
-                precios y visibilidad.
-              </p>
-            </div>
-            <Button
-              type="button"
-              disabled={isSyncingCatalog}
-              onClick={handleSyncInitialCatalog}
-              className="shrink-0 rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 text-xs sm:text-sm"
-            >
-              <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
-              {isSyncingCatalog ? 'Sincronizando...' : 'Sincronizar catálogo inicial'}
-            </Button>
-          </div>
-        )}
+        {activeAdminTab === 'inventory' ? (
+          <>
+            {/* Banner de sincronización inicial si faltan productos locales en Firestore */}
+            {missingInitialProducts.length > 0 && (
+              <div className="rounded-[24px] border border-purple-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#8e22bb] block mb-0.5">
+                    Sincronización Catálogo &harr; Inventario
+                  </span>
+                  <p className="text-xs sm:text-sm text-zinc-700 m-0">
+                    Hay <strong>{missingInitialProducts.length} productos</strong> del catálogo base
+                    que aún no están en Firestore. Sincronízalos en un clic para administrar su
+                    stock, precios y visibilidad.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  disabled={isSyncingCatalog}
+                  onClick={handleSyncInitialCatalog}
+                  className="shrink-0 rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 text-xs sm:text-sm"
+                >
+                  <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
+                  {isSyncingCatalog ? 'Sincronizando...' : 'Sincronizar catálogo inicial'}
+                </Button>
+              </div>
+            )}
 
-        {/* Layout Principal en ancho completo: Tabla 100% arriba + Movimientos abajo */}
-        <div className="w-full space-y-6">
+            {/* Layout Principal en ancho completo: Tabla 100% arriba + Movimientos abajo */}
+            <div className="w-full space-y-6">
           {/* Listado de Productos (100% ancho disponible) */}
           <section className="w-full space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2157,7 +2364,146 @@ function AdminInventory() {
               </div>
             )}
           </section>
-        </div>
+            </div>
+          </>
+        ) : (
+          /* PESTAÑA 2: CONFIGURAR PORTADA (settings/home) */
+          <form onSubmit={handleSaveHomeSettings} className="w-full space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Textos principales del Hero */}
+              <section className="lg:col-span-6 rounded-[24px] border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-3">
+                  <div>
+                    <span className="block text-[11px] font-black uppercase tracking-wider text-[#8e22bb]">
+                      Encabezado Principal
+                    </span>
+                    <h2 className="text-base sm:text-lg font-black text-[#1e082b] m-0">
+                      Textos del Hero en Portada
+                    </h2>
+                    <p className="text-xs text-zinc-500 mt-0.5 m-0">
+                      Personaliza el titular y la bajada descriptiva sin tocar código.
+                    </p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={handleRestoreDefaultHero}
+                    className="rounded-full gap-1.5 text-xs font-bold"
+                  >
+                    <RotateCcwIcon className="size-3.5" />
+                    Restaurar original
+                  </Button>
+                </div>
+
+                {!homeSettingsLoaded && (
+                  <p className="text-xs text-zinc-500 m-0">
+                    Sincronizando configuración guardada en Firestore...
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  <Label htmlFor="home-hero-title" className="text-xs font-bold text-[#1e082b]">
+                    Título principal (Hero) *
+                  </Label>
+                  <Input
+                    id="home-hero-title"
+                    type="text"
+                    value={homeForm.heroTitle}
+                    onChange={(e) =>
+                      setHomeForm((prev) => ({ ...prev, heroTitle: e.target.value }))
+                    }
+                    placeholder={DEFAULT_HOME_SETTINGS.heroTitle}
+                    required
+                    className="rounded-xl font-bold"
+                  />
+                  <span className="text-[11px] text-zinc-500 block">
+                    Si incluye &ldquo;CONEJOS Y CUYOS&rdquo;, esa frase se resaltará automáticamente
+                    en morado institucional.
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="home-hero-subtitle" className="text-xs font-bold text-[#1e082b]">
+                    Subtítulo descriptivo *
+                  </Label>
+                  <textarea
+                    id="home-hero-subtitle"
+                    rows="4"
+                    value={homeForm.heroSubtitle}
+                    onChange={(e) =>
+                      setHomeForm((prev) => ({ ...prev, heroSubtitle: e.target.value }))
+                    }
+                    placeholder={DEFAULT_HOME_SETTINGS.heroSubtitle}
+                    required
+                    className="flex min-h-[100px] w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e22bb]"
+                  />
+                </div>
+              </section>
+
+              {/* Switches de Secciones Visibles */}
+              <section className="lg:col-span-6 rounded-[24px] border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                <div className="border-b border-zinc-100 pb-3">
+                  <span className="block text-[11px] font-black uppercase tracking-wider text-[#8e22bb]">
+                    Módulos de Inicio
+                  </span>
+                  <h2 className="text-base sm:text-lg font-black text-[#1e082b] m-0">
+                    Visibilidad de Secciones en Home
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-0.5 m-0">
+                    Activa o desactiva en tiempo real qué bloques ve el público al entrar a
+                    mrrabbitmexico.com.mx.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {HOME_SECTION_ITEMS.map((item) => {
+                    const checked = Boolean(homeForm.sections?.[item.key]);
+                    return (
+                      <div
+                        key={item.key}
+                        className="flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3.5"
+                      >
+                        <div className="min-w-0">
+                          <Label
+                            htmlFor={`home-sec-${item.key}`}
+                            className="cursor-pointer text-xs sm:text-sm font-bold text-[#1e082b] block"
+                          >
+                            {item.title}
+                          </Label>
+                          <p className="text-[11px] sm:text-xs text-zinc-500 m-0 mt-0.5 leading-snug">
+                            {item.description}
+                          </p>
+                        </div>
+                        <Switch
+                          id={`home-sec-${item.key}`}
+                          checked={checked}
+                          onCheckedChange={(val) => handleToggleHomeSection(item.key, val)}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[24px] border border-purple-200 bg-[#faf7fc] p-4 sm:p-5">
+              <div className="text-xs text-zinc-600">
+                Documento destino en Firestore: <code className="font-mono font-bold text-[#8e22bb]">settings/home</code>.{' '}
+                Actualmente tienes <strong>{bundleCount} paquetes configurables</strong> activos en inventario.
+              </div>
+              <Button
+                type="submit"
+                disabled={isSavingHome}
+                className="min-h-[44px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 px-6"
+              >
+                <SaveIcon className="size-4" />
+                {isSavingHome ? 'Guardando portada...' : 'Guardar Configuración de Portada'}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
-import { resolveProductImage } from "../utils/resolveImage";
+import { resolveProductImage } from '../utils/resolveImage';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import {
   SparklesIcon,
   TruckIcon,
@@ -19,6 +19,7 @@ import { useFadeUp } from '../hooks/useFadeUp';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
+import { DEFAULT_HOME_SETTINGS, normalizeHomeSettings } from '../data/homeSettings';
 import cruellaImg from '../assets/cruella.jpg';
 import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
 import conejinaEspecialImg from '../assets/conejina-especial.jpg';
@@ -157,46 +158,99 @@ const EXPLORE_CATEGORIES = [
   }
 ];
 
+function renderHighlightedHeroTitle(titleText) {
+  const text = String(titleText || DEFAULT_HOME_SETTINGS.heroTitle);
+  const match = text.match(/conejos y cuyos/i);
+  if (!match || match.index == null) {
+    return text;
+  }
+  const before = text.slice(0, match.index);
+  const highlighted = match[0];
+  const after = text.slice(match.index + highlighted.length);
+  return (
+    <>
+      {before}
+      <span className="text-[#8e22bb]">{highlighted}</span>
+      {after}
+    </>
+  );
+}
+
+function renderHighlightedHeroSubtitle(subtitleText) {
+  const text = String(subtitleText || DEFAULT_HOME_SETTINGS.heroSubtitle);
+  const phrase = 'Conejina Clásica, Especial y Premium';
+  const idx = text.indexOf(phrase);
+  if (idx === -1) {
+    return text;
+  }
+  return (
+    <>
+      {text.slice(0, idx)}
+      <strong className="text-[#1e082b]">{phrase}</strong>
+      {text.slice(idx + phrase.length)}
+    </>
+  );
+}
+
 function Home() {
   const { addToCart, recentlyAddedMap } = useCart();
   const [products, setProducts] = useState([]);
+  const [homeSettings, setHomeSettings] = useState(() =>
+    normalizeHomeSettings(DEFAULT_HOME_SETTINGS)
+  );
   const [loading, setLoading] = useState(true);
 
-  useFadeUp(loading);
+  const fadeUpKey = `${loading}-${Object.values(homeSettings.sections).join(',')}`;
+  useFadeUp(fadeUpKey);
 
   useEffect(() => {
     let cancelled = false;
-    const fetchActiveProducts = async () => {
+    const fetchHomeData = async () => {
       try {
-        const snap = await getDocs(collection(db, 'products'));
+        const [productsResult, settingsResult] = await Promise.allSettled([
+          getDocs(collection(db, 'products')),
+          getDoc(doc(db, 'settings', 'home'))
+        ]);
+
         if (cancelled) return;
-        const list = [];
-        snap.forEach((docSnap) => {
-          const data = docSnap.data();
-          if (data.isActive !== false) {
-            list.push({
-              productId: docSnap.id,
-              ...data,
-              isActive: data.isActive ?? true
-            });
+
+        if (settingsResult.status === 'fulfilled' && settingsResult.value.exists()) {
+          setHomeSettings(normalizeHomeSettings(settingsResult.value.data()));
+        }
+
+        if (productsResult.status === 'fulfilled') {
+          const snap = productsResult.value;
+          const list = [];
+          snap.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data.isActive !== false) {
+              list.push({
+                productId: docSnap.id,
+                ...data,
+                isActive: data.isActive ?? true
+              });
+            }
+          });
+          // Ordenar en cliente sin excluir documentos que no tengan createdAt
+          list.sort((a, b) => {
+            const dateA = a.createdAt || a.updatedAt || '';
+            const dateB = b.createdAt || b.updatedAt || '';
+            if (dateA && dateB) return String(dateB).localeCompare(String(dateA));
+            if (dateB) return 1;
+            if (dateA) return -1;
+            return String(a.name || '').localeCompare(String(b.name || ''));
+          });
+          if (list.length === 0 && import.meta.env.DEV) {
+            setProducts(MOCK_PRODUCTS);
+          } else {
+            setProducts(list);
           }
-        });
-        // Ordenar en cliente sin excluir documentos que no tengan createdAt
-        list.sort((a, b) => {
-          const dateA = a.createdAt || a.updatedAt || '';
-          const dateB = b.createdAt || b.updatedAt || '';
-          if (dateA && dateB) return String(dateB).localeCompare(String(dateA));
-          if (dateB) return 1;
-          if (dateA) return -1;
-          return String(a.name || '').localeCompare(String(b.name || ''));
-        });
-        if (list.length === 0 && import.meta.env.DEV) {
-          setProducts(MOCK_PRODUCTS);
         } else {
-          setProducts(list);
+          console.error('[Home] Error al cargar productos destacados:', productsResult.reason);
+          setProducts(import.meta.env.DEV ? MOCK_PRODUCTS : []);
         }
       } catch (err) {
-        console.error('[Home] Error al cargar productos destacados:', err);
+        console.error('[Home] Error al cargar portada:', err);
         if (!cancelled) {
           setProducts(import.meta.env.DEV ? MOCK_PRODUCTS : []);
         }
@@ -205,7 +259,7 @@ function Home() {
       }
     };
 
-    fetchActiveProducts();
+    fetchHomeData();
     return () => {
       cancelled = true;
     };
@@ -215,53 +269,51 @@ function Home() {
   const explicitNew = products.filter((p) => p.isNew === true);
   const newArrivals = (explicitNew.length > 0 ? explicitNew : products).slice(0, 4);
 
-  // Sección 3B: Paquetes configurables (vincula productos reales de Firestore con los 3 niveles $450, $500, $550)
-  const firestoreBundles = products.filter(
-    (p) =>
-      p.isBundle === true ||
-      p.freeShipping === true ||
-      p.category === 'paquetes' ||
-      p.category === 'packs_especiales'
-  );
+  // Sección 3B: Paquetes configurables activos en Firestore (isBundle === true); respaldo estático solo si no hay ninguno
+  const activeFirestoreBundles = products.filter((p) => p.isBundle === true);
 
-  const displayBundles = REFERENCE_BUNDLES.map((refPkg) => {
-    const matched = firestoreBundles.find((b) => {
-      const lowerName = String(b.name || '').toLowerCase();
-      return (
-        lowerName.includes(refPkg.matchKeyword) ||
-        lowerName.includes(refPkg.matchKeyword.replace('á', 'a')) ||
-        Math.round(Number(b.price)) === refPkg.price
-      );
-    });
+  const displayBundles =
+    activeFirestoreBundles.length > 0
+      ? activeFirestoreBundles.map((bundle) => {
+          const lowerName = String(bundle.name || '').toLowerCase();
+          const matchedRef = REFERENCE_BUNDLES.find(
+            (refPkg) =>
+              lowerName.includes(refPkg.matchKeyword) ||
+              lowerName.includes(refPkg.matchKeyword.replace('á', 'a'))
+          );
 
-    if (matched) {
-      return {
-        id: matched.productId,
-        href: `/producto/${matched.productId}`,
-        name: matched.name,
-        price: Number(matched.price || refPkg.price),
-        formula: refPkg.formula,
-        imageSrc: resolveProductImage(matched.imageUrl ? matched : refPkg.image),
-        description: matched.description || refPkg.description,
-        bundleOptions: Array.isArray(matched.bundleOptions) ? matched.bundleOptions : [],
-        optionsPreview: refPkg.optionsPreview,
-        ctaLabel: 'Configurar Paquete'
-      };
-    }
-
-    return {
-      id: refPkg.id,
-      href: '/catalogo?categoria=paquetes',
-      name: refPkg.name,
-      price: refPkg.price,
-      formula: refPkg.formula,
-      imageSrc: refPkg.image,
-      description: refPkg.description,
-      bundleOptions: [],
-      optionsPreview: refPkg.optionsPreview,
-      ctaLabel: 'Elegir Opciones'
-    };
-  });
+          return {
+            id: bundle.productId,
+            href: `/producto/${bundle.productId}`,
+            name: bundle.name,
+            price: Number(bundle.price || 0),
+            freeShipping: Boolean(bundle.freeShipping),
+            formula: matchedRef?.formula || 'Paquete Configurable MR. RABBIT',
+            imageSrc: resolveProductImage(bundle),
+            description:
+              bundle.description ||
+              matchedRef?.description ||
+              'Paquete configurable con opciones personalizables antes de agregar al carrito.',
+            bundleOptions: Array.isArray(bundle.bundleOptions) ? bundle.bundleOptions : [],
+            optionsPreview: matchedRef?.optionsPreview || [
+              'Complementos personalizables al abrir el paquete'
+            ],
+            ctaLabel: 'Configurar Paquete'
+          };
+        })
+      : REFERENCE_BUNDLES.map((refPkg) => ({
+          id: refPkg.id,
+          href: '/catalogo?categoria=paquetes',
+          name: refPkg.name,
+          price: refPkg.price,
+          freeShipping: true,
+          formula: refPkg.formula,
+          imageSrc: refPkg.image,
+          description: refPkg.description,
+          bundleOptions: [],
+          optionsPreview: refPkg.optionsPreview,
+          ctaLabel: 'Elegir Opciones'
+        }));
 
   // Sección 4: Promociones (isPromo === true)
   const promoProducts = products.filter((p) => p.isPromo === true);
@@ -311,15 +363,11 @@ function Home() {
             {/* Bloque Izquierdo: Titular condensado + párrafo + 2 botones CTA */}
             <div className="md:col-span-12 lg:col-span-5 flex flex-col items-start text-left min-w-0">
               <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.15rem] xl:text-[3.85rem] leading-[0.95] tracking-tight font-black uppercase text-[#1e082b] mb-4">
-                ALIMENTO BOTÁNICO REAL PARA{' '}
-                <span className="text-[#8e22bb]">CONEJOS Y CUYOS</span>.
+                {renderHighlightedHeroTitle(homeSettings.heroTitle)}
               </h1>
 
               <p className="text-sm xl:text-base text-zinc-600 leading-relaxed max-w-xl mb-6">
-                Desde nuestra línea de{' '}
-                <strong className="text-[#1e082b]">Conejina Clásica, Especial y Premium</strong>{' '}
-                enriquecida con caléndula, rosa de castilla y manzanilla, hasta henos frescos de
-                corte selecto y paquetes configurables con envío gratis.
+                {renderHighlightedHeroSubtitle(homeSettings.heroSubtitle)}
               </p>
 
               {/* Cápsulas de botones CTA */}
@@ -341,10 +389,17 @@ function Home() {
                   size="lg"
                   className="min-h-[46px] rounded-full px-5 xl:px-6 text-xs xl:text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.98] whitespace-nowrap"
                 >
-                  <a href="#paquetes" className="no-underline">
-                    <TruckIcon className="size-4 text-[#10b981] mr-1.5 shrink-0" />
-                    Paquetes Envío Gratis
-                  </a>
+                  {homeSettings.sections.paquetes ? (
+                    <a href="#paquetes" className="no-underline">
+                      <TruckIcon className="size-4 text-[#10b981] mr-1.5 shrink-0" />
+                      Paquetes Envío Gratis
+                    </a>
+                  ) : (
+                    <Link to="/catalogo?categoria=paquetes" className="no-underline">
+                      <TruckIcon className="size-4 text-[#10b981] mr-1.5 shrink-0" />
+                      Paquetes Envío Gratis
+                    </Link>
+                  )}
                 </Button>
               </div>
             </div>
@@ -462,6 +517,7 @@ function Home() {
       {/* =====================================================================
           SECCIÓN 2 — NOVEDADES EN TIENDA (2 COLUMNAS EN MÓVIL + TARJETAS COMPACTAS)
           ===================================================================== */}
+      {homeSettings.sections.novedades && (
       <section data-fade-up className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-zinc-200/80">
           <div>
@@ -607,10 +663,12 @@ function Home() {
           </div>
         )}
       </section>
+      )}
 
       {/* =====================================================================
-          SECCIÓN 3 — BANDA LAVANDA (#f7f2fa): COMPARATIVA DE CONEJINAS + 3 PAQUETES
+          SECCIÓN 3 — BANDA LAVANDA (#f7f2fa): COMPARATIVA DE CONEJINAS + PAQUETES
           ===================================================================== */}
+      {(homeSettings.sections.comparativa || homeSettings.sections.paquetes) && (
       <section
         id="comparativa-conejinas"
         data-fade-up
@@ -618,6 +676,7 @@ function Home() {
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Panel blanco elevado de Comparativa de Conejinas */}
+          {homeSettings.sections.comparativa && (
           <div className="rounded-[28px] bg-white p-5 sm:p-8 shadow-[0_6px_20px_rgba(0,0,0,0.08)] border border-purple-100/80">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-6 border-b border-zinc-200/80">
               <div className="max-w-2xl">
@@ -723,8 +782,10 @@ function Home() {
               ))}
             </div>
           </div>
+          )}
 
-          {/* 3 Paquetes Configurables ($450, $500, $550 MXN) con badge verde de Envío Gratis */}
+          {/* Paquetes Configurables activos en Firestore */}
+          {homeSettings.sections.paquetes && (
           <div id="paquetes" className="scroll-mt-20">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-purple-200/70">
               <div>
@@ -736,8 +797,8 @@ function Home() {
                   Paquetes Configurables
                 </h2>
                 <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 max-w-2xl m-0">
-                  Elige tu paquete ($450, $500 o $550 MXN) y personaliza tus complementos de heno y
-                  snacks antes de agregarlo al carrito.
+                  Elige tu paquete y personaliza tus complementos de heno y snacks antes de
+                  agregarlo al carrito.
                 </p>
               </div>
 
@@ -772,10 +833,12 @@ function Home() {
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                       <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                        <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 hover:bg-[#10b981]">
-                          <TruckIcon className="size-3 mr-1" />
-                          ENVÍO GRATIS
-                        </Badge>
+                        {pkg.freeShipping && (
+                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 hover:bg-[#10b981]">
+                            <TruckIcon className="size-3 mr-1" />
+                            ENVÍO GRATIS
+                          </Badge>
+                        )}
                         <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 hover:bg-[#8e22bb]">
                           CONFIGURABLE
                         </Badge>
@@ -829,7 +892,7 @@ function Home() {
                   <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#10b981] block">
-                        Envío incluido
+                        {pkg.freeShipping ? 'Envío incluido' : 'Paquete configurable'}
                       </span>
                       <span className="text-lg sm:text-xl font-black text-[#1e082b]">
                         ${pkg.price.toFixed(0)}{' '}
@@ -851,8 +914,10 @@ function Home() {
               ))}
             </div>
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           SECCIÓN 4 — PROMOCIONES (UNIFICADA CON NOVEDADES: 2 COLS EN MÓVIL)
@@ -1012,6 +1077,7 @@ function Home() {
       {/* =====================================================================
           SECCIÓN 5 — EXPLORAR POR CATEGORÍA (BENTO rounded-[28px])
           ===================================================================== */}
+      {homeSettings.sections.categorias && (
       <section data-fade-up className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-zinc-200/80">
           <div>
@@ -1067,9 +1133,11 @@ function Home() {
           ))}
         </div>
       </section>
+      )}
       {/* =====================================================================
           SECCIÓN 6 — BANNER B2B PROVEEDORES / VENTA AL POR MAYOR
           ===================================================================== */}
+      {homeSettings.sections.mayoreoBanner && (
       <section data-fade-up className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
         <div className="rounded-[28px] border border-purple-200/80 bg-[#faf7fc] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start gap-3.5 max-w-2xl">
@@ -1098,6 +1166,7 @@ function Home() {
           </Button>
         </div>
       </section>
+      )}
     </main>
   );
 }

@@ -182,8 +182,10 @@ function Catalog() {
   });
 
   const handleQuickAdd = (product) => {
-    addToCart(product, 1);
-    toast.success(`"${product.name}" agregado al carrito.`);
+    const added = addToCart(product, 1);
+    if (added) {
+      toast.success(`"${product.name}" agregado al carrito.`);
+    }
   };
 
   return (

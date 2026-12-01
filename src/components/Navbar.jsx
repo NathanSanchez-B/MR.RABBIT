@@ -14,7 +14,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import logo from '../assets/logo.png';
+import logo from '../assets/Logo.png';
 
 const WHATSAPP_URL =
   'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20sobre%20sus%20productos.';
@@ -48,7 +48,7 @@ const CATALOG_CATEGORIES = [
 ];
 
 function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { cartCount, isCartBouncing } = useCart();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -332,10 +332,29 @@ function Navbar() {
               )}
             </Link>
 
-            {user ? (
-              <div className="flex shrink-0 items-center gap-2 pl-1 whitespace-nowrap">
+            {loading ? (
+              <div
+                aria-hidden="true"
+                className="h-9 w-24 rounded-full bg-white/10 animate-pulse"
+              />
+            ) : user ? (
+              <div className="flex shrink-0 items-center gap-1.5 pl-1 whitespace-nowrap">
+                <NavLink
+                  to="/mis-pedidos"
+                  onClick={closeAll}
+                  className={({ isActive }) =>
+                    `inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap no-underline transition-colors ${
+                      isActive
+                        ? 'bg-[#8e22bb] text-white'
+                        : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  <PackageCheckIcon className="size-3.5 shrink-0 text-[#c084fc]" />
+                  Mis pedidos
+                </NavLink>
                 <span
-                  className="max-w-[120px] truncate text-xs font-medium text-zinc-300"
+                  className="max-w-[110px] truncate text-xs font-medium text-zinc-300"
                   title={user.email}
                 >
                   {user.displayName || user.email}
@@ -617,8 +636,27 @@ function Navbar() {
                 Dudas por WhatsApp
               </a>
 
-              {user ? (
+              {loading ? (
+                <div
+                  aria-hidden="true"
+                  className="h-10 w-full rounded-full bg-white/10 animate-pulse"
+                />
+              ) : user ? (
                 <div className="space-y-2 pt-1">
+                  <NavLink
+                    to="/mis-pedidos"
+                    onClick={closeAll}
+                    className={({ isActive }) =>
+                      `flex w-full items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold no-underline transition-colors ${
+                        isActive
+                          ? 'border-[#8e22bb] bg-[#8e22bb] text-white'
+                          : 'border-white/15 bg-white/5 text-white hover:bg-white/10'
+                      }`
+                    }
+                  >
+                    <PackageCheckIcon className="size-4 shrink-0 text-[#c084fc]" />
+                    Mis pedidos
+                  </NavLink>
                   <div className="px-1 text-center">
                     {user.displayName && (
                       <p className="text-xs font-semibold text-zinc-200 truncate m-0">

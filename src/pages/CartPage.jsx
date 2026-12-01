@@ -1,6 +1,7 @@
-import { resolveProductImage } from "../utils/resolveImage";
-import { useState, useEffect } from 'react';
+import { resolveProductImage, toCanonicalImageValue } from "../utils/resolveImage";
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { doc, getDoc } from 'firebase/firestore';
 import {
   ShoppingBagIcon,
   Trash2Icon,
@@ -8,12 +9,14 @@ import {
   PlusIcon,
   TruckIcon,
   StoreIcon,
-  ShieldCheckIcon
+  ShieldCheckIcon,
+  Loader2Icon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
-import { auth } from '../services/firebase';
+import { auth, db } from '../services/firebase';
+import { MOCK_PRODUCTS } from '../data/mockProducts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -95,10 +98,14 @@ function mergeUserDefaults(draft, user) {
 }
 
 function CartPage() {
-  const { cartItems, updateQuantity, removeFromCart, cartTotal, clearCart } = useCart();
+  const { cartItems, updateQuantity, removeFromCart, replaceCartItems, cartTotal, clearCart } =
+    useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isSlowCheckout, setIsSlowCheckout] = useState(false);
+  const initialCartSnapshotRef = useRef(cartItems);
+  const didSyncRef = useRef(false);
 
   const [deliveryForm, setDeliveryForm] = useState(() =>
     mergeUserDefaults(loadDeliveryDraft(), user)
@@ -110,6 +117,135 @@ function CartPage() {
     setHydratedUid(user.uid);
     setDeliveryForm((prev) => mergeUserDefaults(prev, user));
   }
+
+  // Pre-calentar Render al abrir /carrito y sincronizar precios/stock/isActive desde Firestore
+  useEffect(() => {
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+    fetch(`${backendUrl}/api/status`).catch(() => {});
+
+    if (didSyncRef.current) return undefined;
+    const snapshotItems = initialCartSnapshotRef.current;
+    if (!Array.isArray(snapshotItems) || snapshotItems.length === 0) {
+      didSyncRef.current = true;
+      return undefined;
+    }
+
+    let cancelled = false;
+    const syncCartFromFirestore = async () => {
+      try {
+        const uniqueIds = Array.from(
+          new Set(snapshotItems.map((item) => item.productId).filter(Boolean))
+        );
+        const docs = await Promise.all(
+          uniqueIds.map((pid) => getDoc(doc(db, 'products', pid)))
+        );
+        if (cancelled) return;
+        didSyncRef.current = true;
+
+        const freshById = new Map();
+        uniqueIds.forEach((pid, idx) => {
+          const snap = docs[idx];
+          if (snap.exists()) {
+            freshById.set(pid, snap.data());
+          } else if (import.meta.env.DEV) {
+            const devFallback = MOCK_PRODUCTS.find((m) => m.productId === pid);
+            if (devFallback) freshById.set(pid, devFallback);
+          }
+        });
+
+        let hasChanges = false;
+        const removedNames = [];
+        const adjustedNames = [];
+        const priceChangedNames = [];
+        const remainingStockByProduct = new Map();
+
+        freshById.forEach((data, pid) => {
+          remainingStockByProduct.set(pid, Math.max(0, Number(data.stock) || 0));
+        });
+
+        const reconciled = [];
+        for (const item of snapshotItems) {
+          const fresh = freshById.get(item.productId);
+          if (!fresh || fresh.isActive === false) {
+            hasChanges = true;
+            removedNames.push(item.name);
+            continue;
+          }
+
+          const remaining = remainingStockByProduct.get(item.productId) ?? 0;
+          if (remaining <= 0) {
+            hasChanges = true;
+            removedNames.push(item.name);
+            continue;
+          }
+
+          const nextQty = Math.min(item.quantity, remaining);
+          remainingStockByProduct.set(item.productId, remaining - nextQty);
+          if (nextQty !== item.quantity) {
+            hasChanges = true;
+            adjustedNames.push(`${item.name} (${nextQty} uds.)`);
+          }
+
+          const freshPrice = Number(fresh.price);
+          const validPrice =
+            Number.isFinite(freshPrice) && freshPrice >= 0 ? freshPrice : Number(item.price || 0);
+          if (Math.abs(validPrice - Number(item.price || 0)) > 0.005) {
+            hasChanges = true;
+            priceChangedNames.push(fresh.name || item.name);
+          }
+
+          const freshFreeShipping = Boolean(fresh.freeShipping);
+          const freshStock = Math.max(0, Number(fresh.stock) || 0);
+          const canonicalImg = toCanonicalImageValue(fresh.imageUrl || item.imageUrl);
+
+          if (
+            freshFreeShipping !== Boolean(item.freeShipping) ||
+            freshStock !== Number(item.stock) ||
+            canonicalImg !== item.imageUrl ||
+            (fresh.name && fresh.name !== item.name)
+          ) {
+            hasChanges = true;
+          }
+
+          reconciled.push({
+            ...item,
+            name: fresh.name || item.name,
+            price: validPrice,
+            stock: freshStock,
+            freeShipping: freshFreeShipping,
+            imageUrl: canonicalImg,
+            quantity: nextQty
+          });
+        }
+
+        if (hasChanges) {
+          replaceCartItems(reconciled);
+          if (removedNames.length > 0) {
+            toast.warning(
+              `Se retiraron productos agotados o no disponibles: ${removedNames.join(', ')}.`
+            );
+          }
+          if (adjustedNames.length > 0) {
+            toast.warning(
+              `Se ajustó la cantidad según el stock actual: ${adjustedNames.join(', ')}.`
+            );
+          }
+          if (priceChangedNames.length > 0) {
+            toast.info(
+              `Se actualizaron los precios vigentes de: ${priceChangedNames.join(', ')}.`
+            );
+          }
+        }
+      } catch (err) {
+        console.error('[CartPage] No se pudo sincronizar el carrito con Firestore:', err);
+      }
+    };
+
+    syncCartFromFirestore();
+    return () => {
+      cancelled = true;
+    };
+  }, [replaceCartItems]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -237,6 +373,15 @@ function CartPage() {
     }
 
     setIsProcessing(true);
+    setIsSlowCheckout(false);
+    const slowTimerId = window.setTimeout(() => {
+      setIsSlowCheckout(true);
+    }, 4000);
+    const controller = new AbortController();
+    const abortTimerId = window.setTimeout(() => {
+      controller.abort();
+    }, 45000);
+
     try {
       const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
       if (!auth.currentUser) {
@@ -247,6 +392,7 @@ function CartPage() {
       const idToken = await auth.currentUser.getIdToken();
       const response = await fetch(`${backendUrl}/api/checkout`, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`
@@ -277,9 +423,18 @@ function CartPage() {
       }
     } catch (e) {
       console.error('Error al conectar con el servidor:', e);
-      toast.error(`Hubo un error al iniciar el proceso de pago: ${e.message}`);
+      if (e?.name === 'AbortError') {
+        toast.error(
+          'El servidor de pagos tardó más de 45 segundos en responder. Inténtalo de nuevo en un momento.'
+        );
+      } else {
+        toast.error(`Hubo un error al iniciar el proceso de pago: ${e.message}`);
+      }
     } finally {
+      window.clearTimeout(slowTimerId);
+      window.clearTimeout(abortTimerId);
       setIsProcessing(false);
+      setIsSlowCheckout(false);
     }
   };
 
@@ -738,14 +893,31 @@ function CartPage() {
             </span>
           </div>
 
+          {isProcessing && isSlowCheckout && (
+            <div className="rounded-2xl border border-purple-200 bg-[#faf7fc] p-3 text-xs text-[#1e082b] leading-relaxed">
+              <strong className="font-bold text-[#8e22bb] block mb-0.5">
+                Conectando con MercadoPago...
+              </strong>
+              El servidor seguro está despertando. Esto puede demorar unos segundos; por favor no
+              cierres ni recargues esta ventana.
+            </div>
+          )}
+
           <Button
             type="button"
             size="lg"
-            className="w-full min-h-[48px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
+            className="w-full min-h-[48px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
             onClick={handleCheckout}
             disabled={isProcessing}
           >
-            {isProcessing ? 'Procesando...' : 'Proceder al Pago'}
+            {isProcessing ? (
+              <>
+                <Loader2Icon className="size-4 animate-spin shrink-0" />
+                Procesando...
+              </>
+            ) : (
+              'Proceder al Pago'
+            )}
           </Button>
         </aside>
       </div>

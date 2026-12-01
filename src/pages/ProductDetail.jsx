@@ -142,8 +142,10 @@ function ProductDetail() {
       return;
     }
     const payloadOptions = bundleOptions.length > 0 ? selectedOptions : null;
-    addToCart({ ...product, selectedOptions: payloadOptions }, quantity, payloadOptions);
-    toast.success(`"${product.name}" se agregó al carrito.`);
+    const added = addToCart({ ...product, selectedOptions: payloadOptions }, quantity, payloadOptions);
+    if (added) {
+      toast.success(`"${product.name}" se agregó al carrito.`);
+    }
   };
 
   return (
