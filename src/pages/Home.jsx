@@ -16,18 +16,19 @@ import {
 import { db } from '../services/firebase';
 import { useCart } from '../hooks/useCart';
 import { useFadeUp } from '../hooks/useFadeUp';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 import { DEFAULT_HOME_SETTINGS, normalizeHomeSettings } from '../data/homeSettings';
-import cruellaImg from '../assets/cruella.jpg';
-import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
-import conejinaEspecialImg from '../assets/conejina-especial.jpg';
-import conejinaPremiumImg from '../assets/conejina-premium.jpg';
-import comparativaConejinasImg from '../assets/comparativa-conejinas.jpg';
-import pelletsAlfalfaImg from '../assets/pellets-alfalfa.jpg';
-import snackTartaPremiumImg from '../assets/snack-tarta-premium.jpg';
-import arnesConejoImg from '../assets/arnes-conejo.jpg';
+import cruellaImg from '../assets/cruella.webp';
+import conejinaClasicaImg from '../assets/conejina-clasica.webp';
+import conejinaEspecialImg from '../assets/conejina-especial.webp';
+import conejinaPremiumImg from '../assets/conejina-premium.webp';
+import comparativaConejinasImg from '../assets/comparativa-conejinas.webp';
+import pelletsAlfalfaImg from '../assets/pellets-alfalfa.webp';
+import snackTartaPremiumImg from '../assets/snack-tarta-premium.webp';
+import arnesConejoImg from '../assets/arnes-conejo.webp';
 
 const CONEJINA_FORMULAS = [
   {
@@ -203,6 +204,13 @@ function Home() {
   const fadeUpKey = `${loading}-${Object.values(homeSettings.sections).join(',')}`;
   useFadeUp(fadeUpKey);
 
+  usePageMeta({
+    title: 'Nutrición Botánica para Conejos y Cuyos',
+    description:
+      'Tienda especializada en alimentación botánica natural, Conejina Clásica, Especial y Premium, henos selectos y paquetes configurables con envío gratis en México.',
+    path: '/'
+  });
+
   useEffect(() => {
     let cancelled = false;
     const fetchHomeData = async () => {
@@ -343,12 +351,12 @@ function Home() {
 
   const henoBentoProduct = resolveHeroBentoProduct(
     ['heno de avena', 'heno-avena'],
-    'heno-avena.jpg',
+    'heno-avena.webp',
     165
   );
   const tuboBentoProduct = resolveHeroBentoProduct(
     ['tubo para roer', 'tubo mix', 'tubo-para-roer'],
-    'tubo-para-roer.jpg',
+    'tubo-para-roer.webp',
     115
   );
 
@@ -410,7 +418,11 @@ function Home() {
                 <img
                   src={cruellaImg}
                   alt="Cruella — MR. RABBIT"
+                  width={880}
+                  height={1100}
                   loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full max-h-[260px] md:max-h-[360px] lg:max-h-none lg:h-[380px] xl:h-[410px] object-cover object-top block"
                 />
                 <div
@@ -431,9 +443,10 @@ function Home() {
                   >
                     <div className="relative h-40 sm:h-44 lg:h-40 xl:h-44 w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white">
                       <img
-                        src={resolveProductImage('comparativa-conejinas.jpg')}
+                        src={resolveProductImage('comparativa-conejinas.webp')}
                         alt="Empaques Línea Conejina MR. RABBIT"
                         loading="eager"
+                        decoding="async"
                         className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                       <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">

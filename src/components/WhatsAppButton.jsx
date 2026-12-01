@@ -1,8 +1,8 @@
 import { useLocation } from 'react-router-dom';
 import { MessageCircleIcon } from 'lucide-react';
+import { BUSINESS_INFO } from '../data/businessInfo';
 
-const WHATSAPP_URL =
-  'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20sobre%20sus%20productos.';
+const WHATSAPP_URL = `https://wa.me/${BUSINESS_INFO.whatsappDigits}?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20sobre%20sus%20productos.`;
 
 function WhatsAppButton() {
   const location = useLocation();

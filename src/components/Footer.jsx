@@ -1,9 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { MapPinIcon } from 'lucide-react';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import logo from '../assets/Logo.png';
 
-const WHATSAPP_URL =
-  'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20con%20mi%20pedido.';
+const WHATSAPP_URL = `https://wa.me/${BUSINESS_INFO.whatsappDigits}?text=Hola%20MR.%20RABBIT%2C%20tengo%20una%20duda%20con%20mi%20pedido.`;
 const INSTAGRAM_URL = 'https://www.instagram.com/mr.rabbit.mx?igsh=NDh0czM1cGZvMzR5';
 const FACEBOOK_URL = 'https://www.facebook.com/MR.RABBITCUU/?locale=es_LA';
 
@@ -169,17 +169,64 @@ function Footer() {
               </a>
             </div>
 
-            <p className="text-xs text-zinc-500 m-0">
-              WhatsApp directo: +52 614 232 8935
-            </p>
+            <div className="space-y-1 text-xs text-zinc-500">
+              <p className="m-0">WhatsApp directo: {BUSINESS_INFO.whatsappPhone}</p>
+              <p className="m-0">
+                Correo:{' '}
+                <a
+                  href={`mailto:${BUSINESS_INFO.supportEmail}`}
+                  className="text-zinc-400 hover:text-white no-underline transition-colors"
+                >
+                  {BUSINESS_INFO.supportEmail}
+                </a>
+              </p>
+              <p className="m-0">{BUSINESS_INFO.pickupHours}</p>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
-          <p className="m-0">
-            &copy; {currentYear} MR. RABBIT México. Todos los derechos reservados.
-          </p>
-          <span className="text-zinc-500">Pagos protegidos con MercadoPago</span>
+        <div className="mt-10 pt-6 border-t border-white/10 space-y-4 text-xs text-zinc-500">
+          <nav
+            aria-label="Enlaces legales"
+            className="flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
+              <Link
+                to="/aviso-de-privacidad"
+                className="text-zinc-400 hover:text-white no-underline transition-colors"
+              >
+                Aviso de Privacidad
+              </Link>
+              <Link
+                to="/terminos-y-condiciones"
+                className="text-zinc-400 hover:text-white no-underline transition-colors"
+              >
+                Términos y Condiciones
+              </Link>
+              <Link
+                to="/politica-de-envios"
+                className="text-zinc-400 hover:text-white no-underline transition-colors"
+              >
+                Política de Envíos
+              </Link>
+              <Link
+                to="/politica-de-devoluciones"
+                className="text-zinc-400 hover:text-white no-underline transition-colors"
+              >
+                Política de Devoluciones
+              </Link>
+            </div>
+            <span className="text-zinc-500">
+              Precios en MXN con IVA incluido · Pagos protegidos con MercadoPago
+            </span>
+          </nav>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <p className="m-0">
+              &copy; {currentYear} {BUSINESS_INFO.brandName}. Todos los derechos reservados.
+            </p>
+            <span>{BUSINESS_INFO.legalName}</span>
+          </div>
         </div>
       </div>
     </footer>

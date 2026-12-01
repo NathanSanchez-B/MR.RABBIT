@@ -1,7 +1,16 @@
-import { resolveProductImage } from "../utils/resolveImage";
+import { resolveProductImage } from '../utils/resolveImage';
 import { useEffect, useState } from 'react';
 import { db } from '../services/firebase';
-import { collection, getDocs, doc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  query,
+  orderBy,
+  limit,
+  startAfter
+} from 'firebase/firestore';
 import { toast } from 'sonner';
 import {
   RefreshCwIcon,
@@ -9,7 +18,9 @@ import {
   PackageIcon,
   MailIcon,
   PhoneIcon,
-  TruckIcon
+  TruckIcon,
+  ChevronDownIcon,
+  Loader2Icon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -49,9 +60,14 @@ function getStatusMeta(status) {
   );
 }
 
+const PAGE_SIZE = 50;
+
 function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [lastVisibleDoc, setLastVisibleDoc] = useState(null);
+  const [hasMoreOrders, setHasMoreOrders] = useState(false);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState('todos');
   const [searchTerm, setSearchTerm] = useState('');
@@ -60,23 +76,29 @@ function AdminOrders() {
 
   useEffect(() => {
     let cancelled = false;
-    const fetchOrders = async () => {
+    const fetchInitialOrders = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'orders'));
+        const ordersQuery = query(
+          collection(db, 'orders'),
+          orderBy('createdAt', 'desc'),
+          limit(PAGE_SIZE)
+        );
+        const querySnapshot = await getDocs(ordersQuery);
         if (cancelled) return;
+
         const ordersList = querySnapshot.docs.map((docSnap) => ({
           id: docSnap.id,
           ...docSnap.data()
         }));
 
-        // Ordenamiento local descendente por fecha de creación (createdAt)
-        ordersList.sort((a, b) => {
-          const timeA = a.createdAt?.seconds || 0;
-          const timeB = b.createdAt?.seconds || 0;
-          return timeB - timeA;
-        });
+        const lastDoc =
+          querySnapshot.docs.length > 0
+            ? querySnapshot.docs[querySnapshot.docs.length - 1]
+            : null;
 
         setOrders(ordersList);
+        setLastVisibleDoc(lastDoc);
+        setHasMoreOrders(querySnapshot.docs.length === PAGE_SIZE);
       } catch (err) {
         if (cancelled) return;
         console.error('[AdminOrders] Error al consultar pedidos de Firestore:', err);
@@ -88,15 +110,53 @@ function AdminOrders() {
       }
     };
 
-    fetchOrders();
+    fetchInitialOrders();
     return () => {
       cancelled = true;
     };
   }, [reloadKey]);
 
+  const handleLoadMoreOrders = async () => {
+    if (!lastVisibleDoc || loadingMore || !hasMoreOrders) return;
+    setLoadingMore(true);
+    try {
+      const nextQuery = query(
+        collection(db, 'orders'),
+        orderBy('createdAt', 'desc'),
+        startAfter(lastVisibleDoc),
+        limit(PAGE_SIZE)
+      );
+      const querySnapshot = await getDocs(nextQuery);
+      const nextBatch = querySnapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data()
+      }));
+
+      setOrders((prev) => {
+        const existingIds = new Set(prev.map((o) => o.id));
+        const uniqueNew = nextBatch.filter((o) => !existingIds.has(o.id));
+        return [...prev, ...uniqueNew];
+      });
+
+      const nextLastDoc =
+        querySnapshot.docs.length > 0
+          ? querySnapshot.docs[querySnapshot.docs.length - 1]
+          : null;
+      setLastVisibleDoc(nextLastDoc);
+      setHasMoreOrders(querySnapshot.docs.length === PAGE_SIZE);
+    } catch (err) {
+      console.error('[AdminOrders] Error al cargar más pedidos:', err);
+      toast.error('No se pudieron cargar más pedidos.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const handleRefresh = () => {
     setLoading(true);
     setError(null);
+    setLastVisibleDoc(null);
+    setHasMoreOrders(false);
     setReloadKey((k) => k + 1);
   };
 
@@ -567,6 +627,31 @@ function AdminOrders() {
                   </article>
                 );
               })
+            )}
+
+            {hasMoreOrders && (
+              <div className="pt-2 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={loadingMore}
+                  onClick={handleLoadMoreOrders}
+                  className="rounded-full bg-white border-purple-200 text-[#8e22bb] hover:bg-purple-50 font-bold gap-2 px-7"
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2Icon className="size-4 animate-spin" />
+                      Cargando más pedidos...
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDownIcon className="size-4" />
+                      Cargar más pedidos
+                    </>
+                  )}
+                </Button>
+              </div>
             )}
           </div>
         )}

@@ -8,10 +8,12 @@ import {
   MailIcon
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import logo from '../assets/Logo.png';
 
 // Solo rutas internas relativas: segmentos [A-Za-z0-9_-] separados por una única "/".
@@ -65,8 +67,16 @@ function Login() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  usePageMeta({
+    title: authMode === 'register' ? 'Crear Cuenta' : 'Iniciar Sesión',
+    description:
+      'Inicia sesión o crea tu cuenta en MR. RABBIT México para comprar alimento botánico para conejos y cuyos y consultar tus pedidos.',
+    path: '/login'
+  });
 
   const isInAppWebView = detectEmbeddedWebView();
   const redirectTo = getSafeRedirect(searchParams.get('redirect'));
@@ -94,6 +104,10 @@ function Login() {
       }
       if (password.length < 6) {
         setError('La contraseña debe tener al menos 6 caracteres.');
+        return;
+      }
+      if (!acceptedPrivacy) {
+        setError('Acepta el Aviso de Privacidad y los Términos y Condiciones para crear tu cuenta.');
         return;
       }
     }
@@ -258,6 +272,41 @@ function Login() {
             />
           </div>
 
+          {authMode === 'register' && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 text-xs text-zinc-700">
+              <Checkbox
+                id="register-privacy"
+                checked={acceptedPrivacy}
+                onCheckedChange={(checked) => setAcceptedPrivacy(Boolean(checked))}
+                className="mt-0.5"
+              />
+              <Label
+                htmlFor="register-privacy"
+                className="cursor-pointer text-xs font-normal leading-relaxed text-zinc-700"
+              >
+                Acepto el{' '}
+                <Link
+                  to="/aviso-de-privacidad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#8e22bb] hover:underline"
+                >
+                  Aviso de Privacidad
+                </Link>{' '}
+                y los{' '}
+                <Link
+                  to="/terminos-y-condiciones"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#8e22bb] hover:underline"
+                >
+                  Términos y Condiciones
+                </Link>
+                .
+              </Label>
+            </div>
+          )}
+
           <Button
             type="submit"
             size="lg"
@@ -321,6 +370,20 @@ function Login() {
             <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
             <span>Acceso seguro respaldado por Firebase Authentication</span>
           </div>
+          <p className="text-center text-[11px] text-zinc-500 leading-relaxed m-0">
+            Al ingresar aceptas nuestro{' '}
+            <Link to="/aviso-de-privacidad" className="font-semibold text-[#8e22bb] hover:underline">
+              Aviso de Privacidad
+            </Link>{' '}
+            y{' '}
+            <Link
+              to="/terminos-y-condiciones"
+              className="font-semibold text-[#8e22bb] hover:underline"
+            >
+              Términos y Condiciones
+            </Link>
+            .
+          </p>
         </div>
 
         <div className="pt-3 border-t border-zinc-100 text-center">

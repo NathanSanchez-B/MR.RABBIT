@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { usePageMeta } from '../hooks/usePageMeta';
 import {
   Dialog,
   DialogContent,
@@ -97,6 +98,13 @@ const INFOGRAFIAS = [
 
 function CareGuide() {
   const [selectedImage, setSelectedImage] = useState(null);
+
+  usePageMeta({
+    title: 'Guía de Cuidado de Conejos',
+    description:
+      'Guía práctica de alimentación botánica base (80% heno fresco + Conejina MR. RABBIT), hábitat interior seguro e higiene preventiva para conejos en México.',
+    path: '/cuidados'
+  });
 
   return (
     <main className="w-full bg-[#fbfbfd] text-zinc-800 pb-24">

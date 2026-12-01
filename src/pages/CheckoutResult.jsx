@@ -14,6 +14,7 @@ import {
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
 import { db } from '../services/firebase';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -79,6 +80,7 @@ function CheckoutResult() {
   const isShippingDelivery =
     typeof order?.metodoEntrega === 'string' &&
     order.metodoEntrega.toLowerCase().includes('envío');
+  const isPickupDelivery = Boolean(order?.metodoEntrega) && !isShippingDelivery;
 
   return (
     <main className="mx-auto flex min-h-[75vh] max-w-2xl flex-col items-center justify-center px-4 py-14 pb-24 sm:px-6">
@@ -138,6 +140,21 @@ function CheckoutResult() {
               )}
             </div>
 
+            {isPickupDelivery && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-1.5 text-xs text-emerald-950">
+                <strong className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
+                  <StoreIcon className="size-4 text-emerald-700 shrink-0" />
+                  Punto y horario de retiro en sucursal
+                </strong>
+                <p className="m-0 leading-relaxed">
+                  <strong>Dirección:</strong> {BUSINESS_INFO.pickupAddress}
+                </p>
+                <p className="m-0 leading-relaxed">
+                  <strong>Horario:</strong> {BUSINESS_INFO.pickupHours}
+                </p>
+              </div>
+            )}
+
             <div className="rounded-2xl border-l-4 border-l-primary border border-purple-200/80 bg-purple-50/40 p-4 space-y-2 text-xs text-zinc-700">
               <strong className="block text-sm font-bold text-zinc-950">
                 Instrucciones de seguimiento y entrega:
@@ -148,8 +165,9 @@ function CheckoutResult() {
                 avance en tiempo real desde la sección <strong>Mis pedidos</strong>.
               </p>
               <p className="m-0 leading-relaxed">
-                2. Si elegiste retiro en Chihuahua, presenta tu referencia en sucursal; si elegiste
-                envío nacional, prepararemos tu paquete a la dirección registrada.
+                2. Si elegiste retiro en Chihuahua, presenta tu referencia en sucursal dentro del
+                horario de atención; si elegiste envío nacional, prepararemos tu paquete a la
+                dirección registrada.
               </p>
             </div>
           </>
@@ -231,6 +249,21 @@ function CheckoutResult() {
                 </div>
               )}
             </div>
+
+            {isPickupDelivery && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-1.5 text-xs text-emerald-950">
+                <strong className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
+                  <StoreIcon className="size-4 text-emerald-700 shrink-0" />
+                  Punto y horario de retiro (una vez acreditado el pago)
+                </strong>
+                <p className="m-0 leading-relaxed">
+                  <strong>Dirección:</strong> {BUSINESS_INFO.pickupAddress}
+                </p>
+                <p className="m-0 leading-relaxed">
+                  <strong>Horario:</strong> {BUSINESS_INFO.pickupHours}
+                </p>
+              </div>
+            )}
           </>
         )}
 

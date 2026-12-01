@@ -17,10 +17,13 @@ import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
 import { auth, db } from '../services/firebase';
 import { MOCK_PRODUCTS } from '../data/mockProducts';
+import { BUSINESS_INFO } from '../data/businessInfo';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const DELIVERY_STORAGE_KEY = 'mr_rabbit_checkout_delivery_v1';
 
@@ -104,8 +107,16 @@ function CartPage() {
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSlowCheckout, setIsSlowCheckout] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const initialCartSnapshotRef = useRef(cartItems);
   const didSyncRef = useRef(false);
+
+  usePageMeta({
+    title: 'Carrito de Compras',
+    description:
+      'Revisa tus productos MR. RABBIT, selecciona retiro en Chihuahua o envío nacional y paga de forma segura con MercadoPago.',
+    path: '/carrito'
+  });
 
   const [deliveryForm, setDeliveryForm] = useState(() =>
     mergeUserDefaults(loadDeliveryDraft(), user)
@@ -364,6 +375,13 @@ function CartPage() {
 
     const deliveryPayload = buildValidatedDeliveryPayload();
     if (!deliveryPayload) {
+      return;
+    }
+
+    if (!acceptedTerms) {
+      toast.warning(
+        'Debes aceptar los Términos y Condiciones y el Aviso de Privacidad antes de proceder al pago.'
+      );
       return;
     }
 
@@ -650,7 +668,7 @@ function CartPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-zinc-600 mt-1 m-0 leading-relaxed">
-                    Recoge directamente en nuestra sucursal en Chihuahua, Chih. sin costo de envío.
+                    Recoge sin costo en Chihuahua, Chih. ({BUSINESS_INFO.pickupHours}).
                   </p>
                 </div>
               </button>
@@ -879,11 +897,16 @@ function CartPage() {
             )}
           </div>
 
-          <div className="border-t border-zinc-200 pt-3 flex items-center justify-between gap-2">
-            <span className="text-base font-bold text-[#1e082b]">Total</span>
-            <span className="text-xl font-black text-[#1e082b] font-mono whitespace-nowrap">
-              ${estimatedGrandTotal.toFixed(2)} MXN
-            </span>
+          <div className="border-t border-zinc-200 pt-3 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-bold text-[#1e082b]">Total</span>
+              <span className="text-xl font-black text-[#1e082b] font-mono whitespace-nowrap">
+                ${estimatedGrandTotal.toFixed(2)} MXN
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-500 m-0">
+              Precios en Pesos Mexicanos ($ MXN) con IVA incluido.
+            </p>
           </div>
 
           <div className="rounded-2xl bg-zinc-50 border border-zinc-200/70 p-3 flex items-center gap-2 text-xs text-zinc-600">
@@ -891,6 +914,57 @@ function CartPage() {
             <span>
               Transacción procesada por MercadoPago (vigencia de referencia de pago: 24 horas).
             </span>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-2xl border border-zinc-200/80 bg-[#faf7fc] p-3 text-xs text-zinc-700">
+            <Checkbox
+              id="checkout-accept-terms"
+              checked={acceptedTerms}
+              onCheckedChange={(checked) => setAcceptedTerms(Boolean(checked))}
+              className="mt-0.5"
+            />
+            <Label
+              htmlFor="checkout-accept-terms"
+              className="cursor-pointer text-xs font-normal leading-relaxed text-zinc-700"
+            >
+              He leído y acepto los{' '}
+              <Link
+                to="/terminos-y-condiciones"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#8e22bb] hover:underline"
+              >
+                Términos y Condiciones
+              </Link>
+              , el{' '}
+              <Link
+                to="/aviso-de-privacidad"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#8e22bb] hover:underline"
+              >
+                Aviso de Privacidad
+              </Link>{' '}
+              y las políticas de{' '}
+              <Link
+                to="/politica-de-envios"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#8e22bb] hover:underline"
+              >
+                Envíos
+              </Link>{' '}
+              y{' '}
+              <Link
+                to="/politica-de-devoluciones"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#8e22bb] hover:underline"
+              >
+                Devoluciones
+              </Link>
+              .
+            </Label>
           </div>
 
           {isProcessing && isSlowCheckout && (

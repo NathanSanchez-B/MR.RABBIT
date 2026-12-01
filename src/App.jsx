@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import AdminRoute from './components/AdminRoute';
@@ -12,7 +12,7 @@ import { Toaster } from '@/components/ui/sonner';
 // Página principal cargada de inmediato
 import Home from './pages/Home';
 
-// Rutas secundarias y administrativas con carga diferida (Code Splitting)
+// Rutas secundarias, legales y administrativas con carga diferida (Code Splitting)
 const Catalog = lazy(() => import('./pages/Catalog'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const CartPage = lazy(() => import('./pages/CartPage'));
@@ -26,6 +26,18 @@ const CheckoutResult = lazy(() => import('./pages/CheckoutResult'));
 const AdminInventory = lazy(() => import('./pages/AdminInventory'));
 const AdminOrders = lazy(() => import('./pages/AdminOrders'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const PrivacyPolicy = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPolicy }))
+);
+const TermsAndConditions = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.TermsAndConditions }))
+);
+const ShippingPolicy = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.ShippingPolicy }))
+);
+const ReturnsPolicy = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.ReturnsPolicy }))
+);
 
 import './App.css';
 
@@ -50,7 +62,7 @@ function AppRoutes() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/quienes-somos" element={<About />} />
-            <Route path="/nosotros" element={<About />} />
+            <Route path="/nosotros" element={<Navigate to="/quienes-somos" replace />} />
             <Route path="/mayoreo" element={<Wholesale />} />
             <Route path="/catalogo" element={<Catalog />} />
             <Route path="/producto/:id" element={<ProductDetail />} />
@@ -59,6 +71,12 @@ function AppRoutes() {
             <Route path="/login" element={<Login />} />
             <Route path="/registro" element={<Register />} />
             <Route path="/mis-pedidos" element={<MyOrders />} />
+
+            {/* Páginas legales y normativas (México: LFPDPPP / PROFECO / CFDI 4.0) */}
+            <Route path="/aviso-de-privacidad" element={<PrivacyPolicy />} />
+            <Route path="/terminos-y-condiciones" element={<TermsAndConditions />} />
+            <Route path="/politica-de-envios" element={<ShippingPolicy />} />
+            <Route path="/politica-de-devoluciones" element={<ReturnsPolicy />} />
             <Route
               path="/admin/inventario"
               element={

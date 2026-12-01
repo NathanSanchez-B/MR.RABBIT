@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCart } from '../hooks/useCart';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -88,6 +89,16 @@ function Catalog() {
   const [selectedPet, setSelectedPet] = useState(initialPet);
   const [selectedCategory, setSelectedCategory] = useState(initialCat);
   const [searchQuery, setSearchQuery] = useState('');
+
+  usePageMeta({
+    title:
+      selectedCategory !== 'todos'
+        ? `Catálogo · ${formatCategoryLabel(selectedCategory)}`
+        : 'Catálogo de Productos',
+    description:
+      'Compra Conejina Clásica, Especial y Premium, henos frescos de avena, snacks botánicos y paquetes configurables con envío gratis para conejos y cuyos en México.',
+    path: '/catalogo'
+  });
 
   useEffect(() => {
     const fetchProducts = async () => {

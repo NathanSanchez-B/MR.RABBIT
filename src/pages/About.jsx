@@ -8,12 +8,20 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import cruellaImg from '../assets/cruella.jpg';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { BUSINESS_INFO } from '../data/businessInfo';
+import cruellaImg from '../assets/cruella.webp';
 
-const WHATSAPP_URL =
-  'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20quisiera%20conocer%20m%C3%A1s%20sobre%20sus%20alimentos%20y%20env%C3%ADos.';
+const WHATSAPP_URL = `https://wa.me/${BUSINESS_INFO.whatsappDigits}?text=Hola%20MR.%20RABBIT%2C%20quisiera%20conocer%20m%C3%A1s%20sobre%20sus%20alimentos%20y%20env%C3%ADos.`;
 
 function About() {
+  usePageMeta({
+    title: 'Quiénes Somos',
+    description:
+      'Conoce MR. RABBIT México: nutrición botánica especializada, Conejina Clásica, Especial y Premium desde Chihuahua con envíos a toda la República Mexicana.',
+    path: '/quienes-somos'
+  });
+
   return (
     <main className="w-full bg-[#fbfbfd] text-zinc-800 pb-24">
       {/* Encabezado Quiénes Somos */}
@@ -61,6 +69,10 @@ function About() {
                 <img
                   src={cruellaImg}
                   alt="Cruella — Mascota Oficial MR. RABBIT"
+                  width={880}
+                  height={1100}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top"
                 />
               </div>

@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 import { useCart } from '../hooks/useCart';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,14 @@ function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState({});
+
+  usePageMeta({
+    title: product?.name ? product.name : 'Detalle de Producto',
+    description:
+      product?.description ||
+      'Alimento botánico natural, henos selectos y premios saludables para conejos y cuyos en MR. RABBIT México.',
+    path: id ? `/producto/${id}` : '/catalogo'
+  });
 
   useEffect(() => {
     // Los productos de ejemplo solo existen en desarrollo; en producción nunca se muestran.

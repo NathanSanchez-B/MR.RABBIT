@@ -1,5 +1,6 @@
 import { resolveProductImage } from '../utils/resolveImage';
 import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Building2Icon,
   BoxesIcon,
@@ -12,6 +13,8 @@ import {
   CheckCircle2Icon
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { BUSINESS_INFO } from '../data/businessInfo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -25,7 +28,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 
-const WHATSAPP_PHONE = '526142328935';
+const WHATSAPP_PHONE = BUSINESS_INFO.whatsappDigits;
 const MIN_WHOLESALE_UNITS = 10;
 const MIN_WHOLESALE_MXN = 2500;
 
@@ -37,7 +40,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'alimentos',
     groupLabel: 'Alimentos y Henos',
     retailPrice: 185,
-    imageUrl: 'conejina-clasica.jpg'
+    imageUrl: 'conejina-clasica.webp'
   },
   {
     id: 'ws_conejina_especial',
@@ -46,7 +49,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'alimentos',
     groupLabel: 'Alimentos y Henos',
     retailPrice: 210,
-    imageUrl: 'conejina-especial.jpg'
+    imageUrl: 'conejina-especial.webp'
   },
   {
     id: 'ws_conejina_premium',
@@ -55,7 +58,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'alimentos',
     groupLabel: 'Alimentos y Henos',
     retailPrice: 250,
-    imageUrl: 'conejina-premium.jpg'
+    imageUrl: 'conejina-premium.webp'
   },
   {
     id: 'ws_heno_avena',
@@ -64,7 +67,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'alimentos',
     groupLabel: 'Alimentos y Henos',
     retailPrice: 165,
-    imageUrl: 'heno-avena.jpg'
+    imageUrl: 'heno-avena.webp'
   },
   {
     id: 'ws_mix_botanico',
@@ -73,7 +76,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'snacks',
     groupLabel: 'Snacks Botánicos',
     retailPrice: 135,
-    imageUrl: 'mix-botanico.jpg'
+    imageUrl: 'mix-botanico.webp'
   },
   {
     id: 'ws_mix_flores',
@@ -82,7 +85,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'snacks',
     groupLabel: 'Snacks Botánicos',
     retailPrice: 140,
-    imageUrl: 'mix-flores-premium.jpg'
+    imageUrl: 'mix-flores-premium.webp'
   },
   {
     id: 'ws_tubo_roer',
@@ -91,7 +94,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'snacks',
     groupLabel: 'Snacks Botánicos',
     retailPrice: 115,
-    imageUrl: 'tubo-para-roer.jpg'
+    imageUrl: 'tubo-para-roer.webp'
   },
   {
     id: 'ws_snack_tarta',
@@ -100,7 +103,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'snacks',
     groupLabel: 'Snacks Botánicos',
     retailPrice: 95,
-    imageUrl: 'snack-tarta-premium.jpg'
+    imageUrl: 'snack-tarta-premium.webp'
   },
   {
     id: 'ws_pellets_alfalfa',
@@ -109,7 +112,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'snacks',
     groupLabel: 'Snacks Botánicos',
     retailPrice: 110,
-    imageUrl: 'pellets-alfalfa.jpg'
+    imageUrl: 'pellets-alfalfa.webp'
   },
   {
     id: 'ws_sustrato_nakai',
@@ -118,7 +121,7 @@ const WHOLESALE_PRODUCTS = [
     group: 'sustrato',
     groupLabel: 'Sustrato e Higiene',
     retailPrice: 195,
-    imageUrl: 'sustrato-nakai.jpg'
+    imageUrl: 'sustrato-nakai.webp'
   }
 ];
 
@@ -139,6 +142,14 @@ function Wholesale() {
   const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
   const [needsInvoice, setNeedsInvoice] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
+
+  usePageMeta({
+    title: 'Proveedores y Venta al Mayoreo (B2B)',
+    description:
+      'Distribución mayorista de alimento botánico MR. RABBIT, Conejina, henos selectos y sustrato NAKAI para veterinarias y tiendas de mascotas en México.',
+    path: '/mayoreo'
+  });
 
   const visibleProducts = useMemo(() => {
     if (selectedFilter === 'todos') return WHOLESALE_PRODUCTS;
@@ -202,6 +213,13 @@ function Wholesale() {
 
     if (!businessName.trim() || !city.trim() || !phone.trim()) {
       toast.warning('Completa el nombre del negocio, ciudad y teléfono para enviar tu cotización.');
+      return;
+    }
+
+    if (!acceptedLegal) {
+      toast.warning(
+        'Acepta el Aviso de Privacidad y los Términos y Condiciones antes de enviar tu solicitud.'
+      );
       return;
     }
 
@@ -592,6 +610,39 @@ function Wholesale() {
                 />
                 <Label htmlFor="ws-invoice" className="cursor-pointer text-xs font-medium text-zinc-700">
                   Requiero factura fiscal CFDI 4.0
+                </Label>
+              </div>
+
+              <div className="flex items-start gap-2.5 rounded-xl border border-zinc-200/80 bg-[#faf7fc] p-3 text-xs text-zinc-700">
+                <Checkbox
+                  id="ws-accept-legal"
+                  checked={acceptedLegal}
+                  onCheckedChange={(checked) => setAcceptedLegal(Boolean(checked))}
+                  className="mt-0.5"
+                />
+                <Label
+                  htmlFor="ws-accept-legal"
+                  className="cursor-pointer text-xs font-normal leading-relaxed text-zinc-700"
+                >
+                  He leído y acepto el{' '}
+                  <Link
+                    to="/aviso-de-privacidad"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-[#8e22bb] hover:underline"
+                  >
+                    Aviso de Privacidad
+                  </Link>{' '}
+                  y los{' '}
+                  <Link
+                    to="/terminos-y-condiciones"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-[#8e22bb] hover:underline"
+                  >
+                    Términos y Condiciones
+                  </Link>
+                  .
                 </Label>
               </div>
 

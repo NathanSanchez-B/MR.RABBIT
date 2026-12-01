@@ -86,26 +86,26 @@ const ALLOWED_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'
 
 // Galería adicional con nombres canónicos de src/assets/ (nunca rutas efímeras con hash de Vite)
 const EXTRA_GALLERY_IMAGES = [
-  { label: 'Snack Manzana 60 g', url: 'snack-manzana.jpg' },
-  { label: 'Snack Zanahoria 75 g', url: 'snack-zanahoria.jpg' },
-  { label: 'Snack Kiwi 60 g', url: 'snack-kiwi.jpg' },
-  { label: 'Snack Plátano 75 g', url: 'snack-platano.jpg' },
-  { label: 'Snack Mix Tropical 120 g', url: 'snack-mix-tropical.jpg' },
-  { label: 'Snack Hibiscus 40 g', url: 'snack-hibiscus.jpg' },
-  { label: 'Snack Manzanilla', url: 'snack-manzanilla.jpg' },
-  { label: 'Snack Rosas 20 g', url: 'snack-rosas.jpg' },
-  { label: 'Snack Caléndula 20 g', url: 'snack-calendula.jpg' },
-  { label: 'Snack Mini Bites 40 g', url: 'snack-mini-bites.jpg' },
-  { label: 'Mix Galletas y Manzana', url: 'snack-mix-manzana.jpg' },
-  { label: 'Mix Lufa y Papaya', url: 'snack-mix-lufa.jpg' },
-  { label: 'Galleta Hierbas y Rosas', url: 'galleta-hierbas-rosas.jpg' },
-  { label: 'Colgante para Roer', url: 'juguete-colgante-roer.jpg' },
-  { label: 'Palitos Premium Rosas y Menta', url: 'palitos-premium-roer.jpg' },
-  { label: 'Cubos de Calcio Mineral', url: 'cubo-calcio.jpg' },
-  { label: 'Piedra Sal del Himalaya', url: 'piedra-sal-himalaya.jpg' },
-  { label: 'Cepillo Autolimpieza', url: 'cepillo-mascotas.jpg' },
-  { label: 'Guante Cepillo', url: 'guante-cepillo.jpg' },
-  { label: 'Cortauñas Mascota', url: 'cortaunas-conejo.jpg' }
+  { label: 'Snack Manzana 60 g', url: 'snack-manzana.webp' },
+  { label: 'Snack Zanahoria 75 g', url: 'snack-zanahoria.webp' },
+  { label: 'Snack Kiwi 60 g', url: 'snack-kiwi.webp' },
+  { label: 'Snack Plátano 75 g', url: 'snack-platano.webp' },
+  { label: 'Snack Mix Tropical 120 g', url: 'snack-mix-tropical.webp' },
+  { label: 'Snack Hibiscus 40 g', url: 'snack-hibiscus.webp' },
+  { label: 'Snack Manzanilla', url: 'snack-manzanilla.webp' },
+  { label: 'Snack Rosas 20 g', url: 'snack-rosas.webp' },
+  { label: 'Snack Caléndula 20 g', url: 'snack-calendula.webp' },
+  { label: 'Snack Mini Bites 40 g', url: 'snack-mini-bites.webp' },
+  { label: 'Mix Galletas y Manzana', url: 'snack-mix-manzana.webp' },
+  { label: 'Mix Lufa y Papaya', url: 'snack-mix-lufa.webp' },
+  { label: 'Galleta Hierbas y Rosas', url: 'galleta-hierbas-rosas.webp' },
+  { label: 'Colgante para Roer', url: 'juguete-colgante-roer.webp' },
+  { label: 'Palitos Premium Rosas y Menta', url: 'palitos-premium-roer.webp' },
+  { label: 'Cubos de Calcio Mineral', url: 'cubo-calcio.webp' },
+  { label: 'Piedra Sal del Himalaya', url: 'piedra-sal-himalaya.webp' },
+  { label: 'Cepillo Autolimpieza', url: 'cepillo-mascotas.webp' },
+  { label: 'Guante Cepillo', url: 'guante-cepillo.webp' },
+  { label: 'Cortauñas Mascota', url: 'cortaunas-conejo.webp' }
 ];
 
 const HOME_SECTION_ITEMS = [
