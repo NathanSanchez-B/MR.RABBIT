@@ -1,4 +1,4 @@
-import { resolveProductImage } from '../utils/resolveImage';
+import { resolveImage } from '../utils/resolveImage';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
@@ -297,7 +297,7 @@ function Home() {
             price: Number(bundle.price || 0),
             freeShipping: Boolean(bundle.freeShipping),
             formula: matchedRef?.formula || 'Paquete Configurable MR. RABBIT',
-            imageSrc: resolveProductImage(bundle),
+            imageSrc: resolveImage(bundle, bundle.name),
             description:
               bundle.description ||
               matchedRef?.description ||
@@ -443,7 +443,7 @@ function Home() {
                   >
                     <div className="relative h-40 sm:h-44 lg:h-40 xl:h-44 w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white">
                       <img
-                        src={resolveProductImage('comparativa-conejinas.webp')}
+                        src={resolveImage('comparativa-conejinas.webp', 'Comparativa Conejinas')}
                         alt="Empaques Línea Conejina MR. RABBIT"
                         loading="eager"
                         decoding="async"
@@ -476,7 +476,10 @@ function Home() {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={resolveProductImage(henoBentoProduct)}
+                        src={resolveImage(
+                          henoBentoProduct,
+                          henoBentoProduct.name || 'Heno de Avena MR. RABBIT 1 kg'
+                        )}
                         alt="Heno de Avena MR. RABBIT 1 kg"
                         loading="eager"
                         className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
@@ -502,7 +505,10 @@ function Home() {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={resolveProductImage(tuboBentoProduct)}
+                        src={resolveImage(
+                          tuboBentoProduct,
+                          tuboBentoProduct.name || 'Tubo para Roer Mix de Hierbas'
+                        )}
                         alt="Tubo para Roer Mix de Hierbas"
                         loading="eager"
                         className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
@@ -589,7 +595,7 @@ function Home() {
                       className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3 no-underline"
                     >
                       <img
-                        src={resolveProductImage(product)}
+                        src={resolveImage(product, product.name)}
                         alt={product.name}
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
@@ -978,7 +984,7 @@ function Home() {
                       className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3 no-underline"
                     >
                       <img
-                        src={resolveProductImage(product)}
+                        src={resolveImage(product, product.name)}
                         alt={product.name}
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"

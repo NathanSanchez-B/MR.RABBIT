@@ -1,4 +1,4 @@
-import { resolveProductImage } from "../utils/resolveImage";
+import { resolveImage } from '../utils/resolveImage';
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { collection, getDocs } from 'firebase/firestore';
@@ -418,7 +418,7 @@ function Catalog() {
                             className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3.5 no-underline"
                           >
                             <img
-                              src={resolveProductImage(product)}
+                              src={resolveImage(product, product.name)}
                               alt={product.name}
                               loading="lazy"
                               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"

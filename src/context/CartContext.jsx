@@ -46,7 +46,7 @@ export function CartProvider({ children }) {
             return {
               ...item,
               productId: pid,
-              imageUrl: toCanonicalImageValue(item),
+              imageUrl: toCanonicalImageValue(item, item.name),
               freeShipping: Boolean(item.freeShipping),
               selectedOptions: normalizedOpts,
               cartItemId: item.cartItemId || buildCartItemId(pid, normalizedOpts)
@@ -136,7 +136,7 @@ export function CartProvider({ children }) {
                 cartItemId: targetCartItemId,
                 price: product.price ?? item.price,
                 stock: product.stock ?? item.stock,
-                imageUrl: toCanonicalImageValue(product) || item.imageUrl,
+                imageUrl: toCanonicalImageValue(product, product.name) || item.imageUrl,
                 freeShipping: Boolean(product.freeShipping ?? item.freeShipping),
                 selectedOptions: normalizedOptions,
                 quantity: newQty
@@ -153,7 +153,7 @@ export function CartProvider({ children }) {
           name: product.name,
           price: product.price,
           stock: product.stock,
-          imageUrl: toCanonicalImageValue(product),
+          imageUrl: toCanonicalImageValue(product, product.name),
           category: product.category,
           petType: product.petType,
           freeShipping: Boolean(product.freeShipping),

@@ -1,4 +1,4 @@
-import { resolveProductImage, toCanonicalImageValue } from '../utils/resolveImage';
+import { resolveImage, toCanonicalImageValue } from '../utils/resolveImage';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { auth, db } from '../services/firebase';
@@ -358,21 +358,21 @@ function AdminInventory() {
     const list = [];
 
     for (const p of products) {
-      const canonical = toCanonicalImageValue(p.imageUrl);
+      const canonical = toCanonicalImageValue(p.imageUrl, p.name);
       if (canonical && !seen.has(canonical)) {
         seen.add(canonical);
         list.push({ label: p.name || 'Foto en Firestore', url: canonical });
       }
     }
     for (const item of MOCK_PRODUCTS) {
-      const canonical = toCanonicalImageValue(item.imageUrl);
+      const canonical = toCanonicalImageValue(item.imageUrl, item.name);
       if (canonical && !seen.has(canonical)) {
         seen.add(canonical);
         list.push({ label: item.name, url: canonical });
       }
     }
     for (const extra of EXTRA_GALLERY_IMAGES) {
-      const canonical = toCanonicalImageValue(extra.url);
+      const canonical = toCanonicalImageValue(extra.url, extra.label);
       if (canonical && !seen.has(canonical)) {
         seen.add(canonical);
         list.push({ label: extra.label, url: canonical });
@@ -458,7 +458,7 @@ function AdminInventory() {
     setNewCategory(product.category || 'alimentacion');
     setNewDesc(product.description || '');
     setImageFile(null);
-    setSelectedExistingImageUrl(toCanonicalImageValue(product.imageUrl || ''));
+    setSelectedExistingImageUrl(toCanonicalImageValue(product.imageUrl || '', product.name));
     setShowExistingGallery(false);
     setIsNew(Boolean(product.isNew));
     setIsPromo(Boolean(product.isPromo));
@@ -533,7 +533,7 @@ function AdminInventory() {
           stock: Number(item.stock) || 0,
           petType: item.petType || 'conejos',
           category: item.category || 'alimentacion',
-          imageUrl: toCanonicalImageValue(item.imageUrl || ''),
+          imageUrl: toCanonicalImageValue(item.imageUrl || '', item.name),
           isNew: Boolean(item.isNew),
           isPromo: Boolean(item.isPromo),
           freeShipping: Boolean(item.freeShipping),
@@ -727,7 +727,7 @@ function AdminInventory() {
       if (imageFile) {
         publicUrl = await uploadProductImage(imageFile);
       }
-      publicUrl = toCanonicalImageValue(publicUrl);
+      publicUrl = toCanonicalImageValue(publicUrl, nameVal);
 
       const nowIso = new Date().toISOString();
       const productPayload = {
@@ -1185,7 +1185,7 @@ function AdminInventory() {
                             <div className="flex items-center gap-2.5 min-w-0">
                               <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white p-1">
                                 <img
-                                  src={resolveProductImage(p)}
+                                  src={resolveImage(p, p.name)}
                                   alt={p.name}
                                   className="h-full w-full object-contain"
                                 />
@@ -1223,7 +1223,10 @@ function AdminInventory() {
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="size-11 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                             <img
-                              src={resolveProductImage(selectedRestockProduct)}
+                              src={resolveImage(
+                                selectedRestockProduct,
+                                selectedRestockProduct.name
+                              )}
                               alt={selectedRestockProduct.name}
                               className="h-full w-full object-contain"
                             />
@@ -1691,7 +1694,7 @@ function AdminInventory() {
                               >
                                 <div className="aspect-square w-full overflow-hidden rounded-lg bg-white p-1 mb-1">
                                   <img
-                                    src={resolveProductImage(imgItem.url)}
+                                    src={resolveImage(imgItem.url, imgItem.label)}
                                     alt={imgItem.label}
                                     className="h-full w-full object-contain"
                                   />
@@ -1825,7 +1828,7 @@ function AdminInventory() {
                       <div className="flex items-start gap-3">
                         <div className="size-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5">
                           <img
-                            src={resolveProductImage(p)}
+                            src={resolveImage(p, p.name)}
                             alt={p.name}
                             className="h-full w-full object-contain"
                           />
@@ -2059,7 +2062,7 @@ function AdminInventory() {
                             <div className="flex items-center gap-3">
                               <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                                 <img
-                                  src={resolveProductImage(p)}
+                                  src={resolveImage(p, p.name)}
                                   alt={p.name}
                                   className="h-full w-full object-contain"
                                 />

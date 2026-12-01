@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -75,6 +75,37 @@ function RouteLoader() {
   );
 }
 
+function ScrollToTop() {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const element =
+        document.getElementById(targetId) ||
+        document.getElementById(decodeURIComponent(targetId));
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+        return undefined;
+      }
+      const rafId = window.requestAnimationFrame(() => {
+        const deferredElement =
+          document.getElementById(targetId) ||
+          document.getElementById(decodeURIComponent(targetId));
+        if (deferredElement) {
+          deferredElement.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    return undefined;
+  }, [location.pathname, location.hash]);
+
+  return null;
+}
+
 function AppRoutes() {
   const location = useLocation();
 
@@ -136,6 +167,7 @@ function App() {
     <AuthProvider>
       <CartProvider>
         <Router>
+          <ScrollToTop />
           {/* Estructura base del Layout */}
           <Navbar />
 
