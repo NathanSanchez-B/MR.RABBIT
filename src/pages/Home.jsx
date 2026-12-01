@@ -24,8 +24,6 @@ import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
 import conejinaEspecialImg from '../assets/conejina-especial.jpg';
 import conejinaPremiumImg from '../assets/conejina-premium.jpg';
 import comparativaConejinasImg from '../assets/comparativa-conejinas.jpg';
-import henoAvenaImg from '../assets/heno-avena.jpg';
-import tuboParaRoerImg from '../assets/tubo-para-roer.jpg';
 import pelletsAlfalfaImg from '../assets/pellets-alfalfa.jpg';
 import snackTartaPremiumImg from '../assets/snack-tarta-premium.jpg';
 import arnesConejoImg from '../assets/arnes-conejo.jpg';
@@ -268,6 +266,40 @@ function Home() {
   // Sección 4: Promociones (isPromo === true)
   const promoProducts = products.filter((p) => p.isPromo === true);
 
+  // Productos laterales del Hero Bento resueltos desde Firestore + respaldo MOCK_PRODUCTS
+  const resolveHeroBentoProduct = (searchTerms, fallbackAssetFilename, defaultPrice) => {
+    const combined = [...products, ...MOCK_PRODUCTS];
+    const matched = combined.find((item) => {
+      const normalized = String(item.name || '').toLowerCase();
+      return searchTerms.some((term) => normalized.includes(term));
+    });
+
+    const rawImg = String(matched?.imageUrl || '').trim();
+    const isDirectResolvable =
+      rawImg.startsWith('http://') ||
+      rawImg.startsWith('https://') ||
+      rawImg.startsWith('data:') ||
+      rawImg.startsWith('blob:') ||
+      (rawImg.length > 0 && !rawImg.startsWith('/assets/'));
+
+    return {
+      ...(matched || {}),
+      price: Number(matched?.price ?? defaultPrice),
+      imageUrl: isDirectResolvable ? rawImg : fallbackAssetFilename
+    };
+  };
+
+  const henoBentoProduct = resolveHeroBentoProduct(
+    ['heno de avena', 'heno-avena'],
+    'heno-avena.jpg',
+    165
+  );
+  const tuboBentoProduct = resolveHeroBentoProduct(
+    ['tubo para roer', 'tubo mix', 'tubo-para-roer'],
+    'tubo-para-roer.jpg',
+    115
+  );
+
   return (
     <main className="w-full bg-white text-zinc-900 pb-24">
       {/* =====================================================================
@@ -317,12 +349,12 @@ function Home() {
               </div>
             </div>
 
-            {/* Imagen Editorial Central: Cruella integrada de forma orgánica (sin tarjeta, borde ni badges) */}
-            <figure className="md:col-span-5 lg:col-span-3 m-0 min-w-0">
+            {/* Imagen Editorial Central: Cruella integrada de forma orgánica (sin tarjeta, borde, badges ni pie) */}
+            <div className="md:col-span-5 lg:col-span-3 min-w-0">
               <div className="relative overflow-hidden rounded-[28px]">
                 <img
                   src={cruellaImg}
-                  alt="Cruella — Embajadora MR. RABBIT"
+                  alt="Cruella — MR. RABBIT"
                   loading="eager"
                   className="w-full max-h-[260px] md:max-h-[360px] lg:max-h-none lg:h-[380px] xl:h-[410px] object-cover object-top block"
                 />
@@ -331,10 +363,7 @@ function Home() {
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#faf7fc]/75 via-[#faf7fc]/20 to-transparent"
                 />
               </div>
-              <figcaption className="mt-2 text-center lg:text-left px-1 text-[11px] font-medium tracking-wide text-zinc-500">
-                Cruella · Embajadora MR. RABBIT
-              </figcaption>
-            </figure>
+            </div>
 
             {/* Bento Derecho: Exclusivamente los 3 productos reales con empaque sobre fondo blanco */}
             <div className="md:col-span-7 lg:col-span-4 min-w-0">
@@ -379,7 +408,7 @@ function Home() {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={resolveProductImage(henoAvenaImg)}
+                        src={resolveProductImage(henoBentoProduct)}
                         alt="Heno de Avena MR. RABBIT 1 kg"
                         loading="eager"
                         className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
@@ -393,7 +422,7 @@ function Home() {
                         Heno de Avena MR. RABBIT 1 kg
                       </p>
                       <span className="text-xs font-black text-[#8e22bb] block mt-1">
-                        $165.00 MXN
+                        ${henoBentoProduct.price.toFixed(2)} MXN
                       </span>
                     </div>
                   </Link>
@@ -405,7 +434,7 @@ function Home() {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={resolveProductImage(tuboParaRoerImg)}
+                        src={resolveProductImage(tuboBentoProduct)}
                         alt="Tubo para Roer Mix de Hierbas"
                         loading="eager"
                         className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
@@ -419,7 +448,7 @@ function Home() {
                         Tubo para Roer Mix de Hierbas
                       </p>
                       <span className="text-xs font-black text-[#8e22bb] block mt-1">
-                        $115.00 MXN
+                        ${tuboBentoProduct.price.toFixed(2)} MXN
                       </span>
                     </div>
                   </Link>
