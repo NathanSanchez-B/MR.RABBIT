@@ -17,6 +17,7 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const CareGuide = lazy(() => import('./pages/CareGuide'));
 const About = lazy(() => import('./pages/About'));
+const Wholesale = lazy(() => import('./pages/Wholesale'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const CheckoutResult = lazy(() => import('./pages/CheckoutResult'));
@@ -49,6 +50,8 @@ function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/quienes-somos" element={<About />} />
+                <Route path="/nosotros" element={<About />} />
+                <Route path="/mayoreo" element={<Wholesale />} />
                 <Route path="/catalogo" element={<Catalog />} />
                 <Route path="/producto/:id" element={<ProductDetail />} />
                 <Route path="/carrito" element={<CartPage />} />

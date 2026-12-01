@@ -2,16 +2,13 @@ import { Link } from 'react-router-dom';
 import {
   LeafIcon,
   MapPinIcon,
-  TruckIcon,
   HeartHandshakeIcon,
-  SparklesIcon,
   ArrowRightIcon,
   MessageCircleIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import cruellaImg from '../assets/cruella.jpg';
-import henoAvenaImg from '../assets/heno-avena.jpg';
 
 const WHATSAPP_URL =
   'https://wa.me/526142328935?text=Hola%20MR.%20RABBIT%2C%20quisiera%20conocer%20m%C3%A1s%20sobre%20sus%20alimentos%20y%20env%C3%ADos.';
@@ -39,13 +36,13 @@ function About() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Button asChild size="lg" className="rounded-xl font-bold gap-2">
+                <Button asChild size="lg" className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 px-6">
                   <Link to="/catalogo" className="no-underline">
                     Conocer nuestros productos
                     <ArrowRightIcon className="size-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="rounded-xl font-bold">
+                <Button asChild variant="outline" size="lg" className="rounded-full font-bold px-6">
                   <a
                     href={WHATSAPP_URL}
                     target="_blank"
@@ -60,11 +57,11 @@ function About() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-zinc-100 shadow-lg aspect-[4/3]">
+              <div className="overflow-hidden rounded-[28px] border border-zinc-200 bg-[#f3e8fa] aspect-[4/3]">
                 <img
                   src={cruellaImg}
-                  alt="MR. RABBIT Nutrición Especializada"
-                  className="h-full w-full object-cover"
+                  alt="Cruella — Mascota Oficial MR. RABBIT"
+                  className="h-full w-full object-cover object-top"
                 />
               </div>
             </div>
@@ -75,7 +72,7 @@ function About() {
       {/* Pilares de la marca */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <article className="rounded-2xl border border-zinc-200 bg-white p-6 space-y-3">
+          <article className="rounded-[24px] border border-zinc-200 bg-white p-6 space-y-3">
             <div className="inline-flex size-11 items-center justify-center rounded-xl bg-purple-50 text-primary">
               <LeafIcon className="size-5" />
             </div>
@@ -90,7 +87,7 @@ function About() {
             </p>
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-6 space-y-3">
+          <article className="rounded-[24px] border border-zinc-200 bg-white p-6 space-y-3">
             <div className="inline-flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <MapPinIcon className="size-5" />
             </div>
@@ -104,7 +101,7 @@ function About() {
             </p>
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-6 space-y-3">
+          <article className="rounded-[24px] border border-zinc-200 bg-white p-6 space-y-3">
             <div className="inline-flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <HeartHandshakeIcon className="size-5" />
             </div>
@@ -114,72 +111,9 @@ function About() {
             <p className="text-sm text-zinc-600 leading-relaxed m-0">
               Nuestro compromiso es 100% con la salud y longevidad de tu mascota. En MR. RABBIT{' '}
               <strong>no comercializamos animales vivos</strong> y promovemos la tenencia responsable
-              a través de nuestras guías gratuitas de cuidado para conejos y cuyos.
+              a través de nuestra guía gratuita de cuidado para conejos.
             </p>
           </article>
-        </div>
-      </section>
-
-      {/* Bloque de Cobertura y Envíos */}
-      <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10 shadow-xs">
-          <div className="lg:col-span-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 aspect-[4/3]">
-            <img
-              src={henoAvenaImg}
-              alt="Alimento y henos frescos MR. RABBIT"
-              className="h-full w-full object-contain"
-            />
-          </div>
-
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-primary">
-              <SparklesIcon className="size-3.5" />
-              Calidad de Cosecha a su Plato
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-950 tracking-tight m-0">
-              ¿Por qué miles de tutores confían en MR. RABBIT?
-            </h2>
-            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed m-0">
-              Cada lote de alimento, heno de avena, heno de alfalfa y snack botánico se selecciona y
-              empaca cuidando su frescura, aroma y textura para garantizar el desgaste dental natural
-              y una flora intestinal saludable.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
-                <div className="flex items-center gap-2 font-bold text-sm text-zinc-900 mb-1">
-                  <MapPinIcon className="size-4 text-primary" />
-                  Cobertura Local en Chihuahua
-                </div>
-                <p className="text-xs text-zinc-600 m-0">
-                  Retiro en tienda y asesoría directa sobre la dieta ideal para tu conejo o cuyo.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                <div className="flex items-center gap-2 font-bold text-sm text-emerald-950 mb-1">
-                  <TruckIcon className="size-4 text-emerald-700" />
-                  Envíos Nacionales
-                </div>
-                <p className="text-xs text-emerald-900/80 m-0">
-                  Paquetes Clásico, Especial y Premium con envío gratis incluido a todo el país.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3 flex flex-wrap gap-3">
-              <Button asChild className="rounded-xl font-bold">
-                <Link to="/catalogo?categoria=paquetes" className="no-underline">
-                  Ver Paquetes con Envío Gratis
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="rounded-xl font-bold">
-                <Link to="/cuidados" className="no-underline">
-                  Leer Guías de Cuidados
-                </Link>
-              </Button>
-            </div>
-          </div>
         </div>
       </section>
     </main>

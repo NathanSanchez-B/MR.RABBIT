@@ -1563,10 +1563,10 @@ function AdminInventory() {
           </div>
         )}
 
-        {/* Layout Principal: Productos + Bitácora de Movimientos */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Listado de Productos */}
-          <section className="xl:col-span-9 space-y-4 min-w-0">
+        {/* Layout Principal en ancho completo: Tabla 100% arriba + Movimientos abajo */}
+        <div className="w-full space-y-6">
+          {/* Listado de Productos (100% ancho disponible) */}
+          <section className="w-full space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-[#1e082b] m-0">
                 Listado de Productos ({visibleProducts.length})
@@ -1832,9 +1832,9 @@ function AdminInventory() {
                   ))}
                 </div>
 
-                {/* VISTA DESKTOP (>= md): Tabla limpia dentro de tarjeta blanca rounded-[24px] */}
-                <div className="hidden md:block rounded-[24px] border border-zinc-200 bg-white p-3 overflow-x-auto">
-                  <Table>
+                {/* VISTA DESKTOP (>= md): Tabla 100% ancho sin recortes en Acciones */}
+                <div className="hidden md:block w-full rounded-[24px] border border-zinc-200 bg-white p-3">
+                  <Table className="w-full">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Producto</TableHead>
@@ -1842,13 +1842,13 @@ function AdminInventory() {
                         <TableHead>Precio</TableHead>
                         <TableHead>Stock y Ajuste Rápido</TableHead>
                         <TableHead>Estado</TableHead>
-                        <TableHead className="text-right">Acciones</TableHead>
+                        <TableHead className="text-right whitespace-nowrap">Acciones</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {visibleProducts.map((p) => (
                         <TableRow key={p.productId} className={p.stock < 5 ? 'bg-amber-50/40' : ''}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium whitespace-normal max-w-[260px] lg:max-w-[360px]">
                             <div className="flex items-center gap-3">
                               <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                                 <img
@@ -1858,7 +1858,9 @@ function AdminInventory() {
                                 />
                               </div>
                               <div className="flex flex-col gap-1 min-w-0">
-                                <span className="text-[#1e082b] font-bold">{p.name}</span>
+                                <span className="text-[#1e082b] font-bold leading-snug break-words">
+                                  {p.name}
+                                </span>
                                 <div className="flex flex-wrap items-center gap-1">
                                   {p.stock < 5 && (
                                     <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
@@ -1905,7 +1907,7 @@ function AdminInventory() {
                             </div>
                           </TableCell>
 
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <div className="flex flex-col gap-1">
                               <span className="text-xs font-semibold capitalize text-zinc-700">
                                 {p.petType}
@@ -1920,7 +1922,7 @@ function AdminInventory() {
                             ${Number(p.price || 0).toFixed(2)}
                           </TableCell>
 
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <div className="flex flex-col gap-1.5">
                               <div className="flex items-center gap-1.5">
                                 <Button
@@ -1991,7 +1993,7 @@ function AdminInventory() {
                             </div>
                           </TableCell>
 
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <Badge
                               variant={p.isActive !== false ? 'default' : 'outline'}
                               className={
@@ -2004,15 +2006,16 @@ function AdminInventory() {
                             </Badge>
                           </TableCell>
 
-                          <TableCell className="text-right">
-                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <TableCell className="text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="xs"
                                 onClick={() => openEditDialog(p)}
+                                className="whitespace-nowrap"
                               >
-                                <PencilIcon className="size-3.5" />
+                                <PencilIcon className="size-3.5 shrink-0" />
                                 Editar
                               </Button>
 
@@ -2021,15 +2024,16 @@ function AdminInventory() {
                                 variant="outline"
                                 size="xs"
                                 onClick={() => handleToggleActive(p)}
+                                className="whitespace-nowrap"
                               >
                                 {p.isActive !== false ? (
                                   <>
-                                    <PauseCircleIcon className="size-3.5" />
+                                    <PauseCircleIcon className="size-3.5 shrink-0" />
                                     Ocultar
                                   </>
                                 ) : (
                                   <>
-                                    <PlayCircleIcon className="size-3.5" />
+                                    <PlayCircleIcon className="size-3.5 shrink-0" />
                                     Activar
                                   </>
                                 )}
@@ -2037,8 +2041,13 @@ function AdminInventory() {
 
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                  <Button type="button" variant="destructive" size="xs">
-                                    <Trash2Icon className="size-3.5" />
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="xs"
+                                    className="whitespace-nowrap"
+                                  >
+                                    <Trash2Icon className="size-3.5 shrink-0" />
                                     Eliminar
                                   </Button>
                                 </AlertDialogTrigger>
@@ -2073,12 +2082,17 @@ function AdminInventory() {
             )}
           </section>
 
-          {/* Historial / Bitácora de Movimientos */}
-          <aside className="xl:col-span-3 rounded-[24px] border border-zinc-200 bg-white p-5 space-y-4">
+          {/* Bitácora de Movimientos en tarjeta horizontal limpia debajo de la tabla */}
+          <section className="w-full rounded-[24px] border border-zinc-200 bg-white p-5 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100">
-              <h3 className="text-sm font-black uppercase tracking-wider text-[#1e082b] m-0">
-                Movimientos
-              </h3>
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-wider text-[#1e082b] m-0">
+                  Movimientos Recientes ({logs.length})
+                </h3>
+                <p className="text-xs text-zinc-500 m-0 mt-0.5">
+                  Historial local de altas, entradas de mercancía y ajustes de inventario.
+                </p>
+              </div>
               {logs.length > 0 && (
                 <Button
                   type="button"
@@ -2099,21 +2113,21 @@ function AdminInventory() {
               )}
             </div>
 
-            <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
-              {logs.length === 0 ? (
-                <p className="text-xs text-zinc-500 m-0 leading-relaxed">
-                  Sin registros de movimientos aún. Cada alta, entrada de stock o ajuste quedará
-                  registrado aquí.
-                </p>
-              ) : (
-                logs.map((log) => {
+            {logs.length === 0 ? (
+              <p className="text-xs text-zinc-500 m-0 leading-relaxed">
+                Sin registros de movimientos aún. Cada alta, entrada de stock o ajuste quedará
+                registrado aquí.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-1">
+                {logs.map((log) => {
                   const prod = products.find((p) => p.productId === log.productId);
                   const displayName =
                     prod?.name || log.productName || 'Producto Modificado/Eliminado';
                   return (
                     <div
                       key={log.logId}
-                      className="pb-3 border-b border-zinc-100 last:border-b-0 last:pb-0 space-y-1.5"
+                      className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <Badge
@@ -2134,15 +2148,15 @@ function AdminInventory() {
                           ? log.note
                           : `${log.type === 'entrada' ? 'Se agregaron' : 'Se ajustaron'} ${log.quantity} unidades.`}
                       </p>
-                      <span className="inline-block rounded-md bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono text-zinc-700">
+                      <span className="inline-block rounded-md bg-white border border-zinc-200 px-2 py-0.5 text-[11px] font-mono text-zinc-700">
                         Stock: {log.previousStock} &rarr; {log.newStock}
                       </span>
                     </div>
                   );
-                })
-              )}
-            </div>
-          </aside>
+                })}
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </main>

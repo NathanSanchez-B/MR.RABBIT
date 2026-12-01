@@ -10,8 +10,8 @@ import {
   ArrowRightIcon,
   CheckCircle2Icon,
   LeafIcon,
-  ShieldCheckIcon,
-  ShoppingBagIcon
+  ShoppingBagIcon,
+  Building2Icon
 } from 'lucide-react';
 import { db } from '../services/firebase';
 import { useCart } from '../hooks/useCart';
@@ -276,19 +276,14 @@ function Home() {
       <section className="relative border-b border-purple-100 bg-gradient-to-b from-[#faf7fc] to-white">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Columna Izquierda: Titular condensado + CTAs + 3 badges de confianza */}
+            {/* Columna Izquierda: Titular condensado + párrafo + 2 botones CTA */}
             <div className="lg:col-span-6 flex flex-col items-start text-left min-w-0">
-              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#8e22bb]/25 bg-white px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#8e22bb] whitespace-nowrap mb-4">
-                <span className="size-2 shrink-0 rounded-full bg-[#10b981]" />
-                <span>NUTRICIÓN BOTÁNICA ESPECIALIZADA</span>
-              </div>
-
               <h1 className="text-[2.35rem] sm:text-5xl lg:text-[4.5rem] leading-[0.95] tracking-tight font-black uppercase text-[#1e082b] mb-4">
                 ALIMENTO BOTÁNICO REAL PARA{' '}
                 <span className="text-[#8e22bb]">CONEJOS Y CUYOS</span>.
               </h1>
 
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl mb-6">
+              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl mb-7">
                 Desde nuestra línea de{' '}
                 <strong className="text-[#1e082b]">Conejina Clásica, Especial y Premium</strong>{' '}
                 enriquecida con caléndula, rosa de castilla y manzanilla, hasta henos frescos de
@@ -320,65 +315,20 @@ function Home() {
                   </a>
                 </Button>
               </div>
-
-              {/* 3 tarjetas de confianza en fila compacta de 3 columnas en móvil */}
-              <div className="mt-6 pt-5 border-t border-purple-200/70 grid grid-cols-3 gap-2 sm:gap-3 w-full">
-                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[#10b981]">
-                    <TruckIcon className="size-3.5" />
-                  </div>
-                  <div className="text-[11px] leading-tight min-w-0">
-                    <strong className="block text-[#1e082b] font-extrabold truncate">
-                      Envío gratis
-                    </strong>
-                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
-                      En paquetes
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-purple-50 text-[#8e22bb]">
-                    <LeafIcon className="size-3.5" />
-                  </div>
-                  <div className="text-[11px] leading-tight min-w-0">
-                    <strong className="block text-[#1e082b] font-extrabold truncate">
-                      100% natural
-                    </strong>
-                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
-                      Botánicos
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[#1e082b]">
-                    <ShieldCheckIcon className="size-3.5" />
-                  </div>
-                  <div className="text-[11px] leading-tight min-w-0">
-                    <strong className="block text-[#1e082b] font-extrabold truncate">
-                      Pago seguro
-                    </strong>
-                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
-                      MercadoPago
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
 
-            {/* Columna Derecha: Bento Grid con fondo lavanda suave bg-[#f3e8fa] y badges compactos */}
+            {/* Columna Derecha: Bento Grid separando Línea Conejina (empaque real) y Cruella (Mascota Oficial) */}
             <div className="lg:col-span-6 min-w-0">
               <div className="mx-auto w-full rounded-[28px] border border-purple-200/70 bg-[#faf7fc] p-3 sm:p-5">
-                <div className="grid grid-cols-12 gap-3 items-stretch">
-                  {/* Tarjeta Grande: Fórmulas Exclusivas con fondo lavanda suave bg-[#f3e8fa] */}
-                  <div className="col-span-12 sm:col-span-7 flex flex-col justify-between rounded-[24px] border border-purple-200/80 bg-[#f3e8fa] p-3">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-[#f3e8fa]">
+                <div className="grid grid-cols-2 gap-3 items-stretch">
+                  {/* Tarjeta 1: Línea Conejina MR. RABBIT con fotografía real de empaque */}
+                  <div className="col-span-2 sm:col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-3">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3">
                       <img
-                        src={cruellaImg}
-                        alt="Cruella — Mascota Oficial MR. RABBIT"
+                        src={resolveProductImage('comparativa-conejinas.jpg')}
+                        alt="Empaques Línea Conejina MR. RABBIT"
                         loading="eager"
-                        className="h-full w-full object-cover object-center"
+                        className="h-full w-full object-contain object-center"
                       />
                       <div className="absolute top-2.5 left-2.5">
                         <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 hover:bg-[#8e22bb]">
@@ -387,76 +337,106 @@ function Home() {
                       </div>
                     </div>
 
-                    <div className="pt-3 px-1 flex items-center justify-between gap-2">
+                    <div className="pt-3 px-0.5 flex items-end justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block truncate">
                           LÍNEA CONEJINA MR. RABBIT
                         </span>
-                        <p className="text-xs sm:text-sm font-extrabold text-[#1e082b] m-0 truncate">
-                          Clásica · Especial · Premium
+                        <p className="text-xs font-extrabold text-[#1e082b] m-0 leading-snug">
+                          Clásica · Especial · Premium Botánica
                         </p>
                       </div>
                       <a
                         href="#comparativa-conejinas"
-                        className="rounded-full bg-white border border-purple-200/80 px-3 py-1.5 text-xs font-extrabold text-[#8e22bb] hover:bg-purple-50 shrink-0 no-underline whitespace-nowrap"
+                        className="rounded-full bg-[#faf7fc] border border-purple-200/80 px-2.5 py-1 text-[11px] font-extrabold text-[#8e22bb] hover:bg-purple-100/60 shrink-0 no-underline whitespace-nowrap"
                       >
                         Comparar &rarr;
                       </a>
                     </div>
                   </div>
 
-                  {/* Tarjetas Laterales: Heno de Avena y Tubo Mix con badges compactos */}
-                  <div className="col-span-12 sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-3">
-                    <Link
-                      to="/catalogo?categoria=alimento-conejos"
-                      className="group flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
-                    >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
-                        <img
-                          src={henoAvenaImg}
-                          alt="Heno de Avena MR. RABBIT 1 kg"
-                          loading="eager"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                        <span className="absolute top-2 left-2 rounded-full bg-[#10b981] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
-                          CORTE FRESCO
-                        </span>
+                  {/* Tarjeta 2: Cruella — Mascota Oficial / Identidad MR. RABBIT */}
+                  <Link
+                    to="/nosotros"
+                    className="group col-span-2 sm:col-span-1 flex flex-col justify-between rounded-[24px] border border-purple-200/80 bg-[#f3e8fa] p-3 no-underline transition-colors hover:border-[#8e22bb]/60"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-[#f3e8fa]">
+                      <img
+                        src={cruellaImg}
+                        alt="Cruella — Mascota Oficial MR. RABBIT"
+                        loading="eager"
+                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                      <div className="absolute top-2.5 left-2.5">
+                        <Badge className="rounded-full bg-neutral-950/85 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 hover:bg-neutral-950">
+                          MASCOTA OFICIAL
+                        </Badge>
                       </div>
-                      <div className="px-0.5">
-                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
-                          Heno de Avena MR. RABBIT 1 kg
-                        </p>
-                        <span className="text-xs font-black text-[#8e22bb] block mt-1">
-                          $165.00 MXN
-                        </span>
-                      </div>
-                    </Link>
+                    </div>
 
-                    <Link
-                      to="/catalogo?categoria=snacks"
-                      className="group flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
-                    >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
-                        <img
-                          src={tuboParaRoerImg}
-                          alt="Tubo Mix de Hierbas MR. RABBIT"
-                          loading="eager"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                        <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
-                          100% BOTÁNICO
+                    <div className="pt-3 px-0.5 flex items-end justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block truncate">
+                          IDENTIDAD MR. RABBIT
                         </span>
-                      </div>
-                      <div className="px-0.5">
-                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
-                          Tubo para Roer Mix de Hierbas
+                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] m-0 leading-snug">
+                          Conoce nuestra historia &rarr;
                         </p>
-                        <span className="text-xs font-black text-[#8e22bb] block mt-1">
-                          $115.00 MXN
-                        </span>
                       </div>
-                    </Link>
-                  </div>
+                    </div>
+                  </Link>
+
+                  {/* Tarjeta 3: Heno de Avena */}
+                  <Link
+                    to="/catalogo?categoria=alimento-conejos"
+                    className="group col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
+                      <img
+                        src={henoAvenaImg}
+                        alt="Heno de Avena MR. RABBIT 1 kg"
+                        loading="eager"
+                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute top-2 left-2 rounded-full bg-[#10b981] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
+                        CORTE FRESCO
+                      </span>
+                    </div>
+                    <div className="px-0.5">
+                      <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
+                        Heno de Avena MR. RABBIT 1 kg
+                      </p>
+                      <span className="text-xs font-black text-[#8e22bb] block mt-1">
+                        $165.00 MXN
+                      </span>
+                    </div>
+                  </Link>
+
+                  {/* Tarjeta 4: Tubo para Roer Mix de Hierbas */}
+                  <Link
+                    to="/catalogo?categoria=snacks"
+                    className="group col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
+                      <img
+                        src={tuboParaRoerImg}
+                        alt="Tubo Mix de Hierbas MR. RABBIT"
+                        loading="eager"
+                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
+                        100% BOTÁNICO
+                      </span>
+                    </div>
+                    <div className="px-0.5">
+                      <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
+                        Tubo para Roer Mix de Hierbas
+                      </p>
+                      <span className="text-xs font-black text-[#8e22bb] block mt-1">
+                        $115.00 MXN
+                      </span>
+                    </div>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -1070,6 +1050,37 @@ function Home() {
               </span>
             </Link>
           ))}
+        </div>
+      </section>
+      {/* =====================================================================
+          SECCIÓN 6 — BANNER B2B PROVEEDORES / VENTA AL POR MAYOR
+          ===================================================================== */}
+      <section data-fade-up className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="rounded-[28px] border border-purple-200/80 bg-[#faf7fc] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-3.5 max-w-2xl">
+            <div className="hidden sm:flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white border border-purple-200/80 text-[#8e22bb]">
+              <Building2Icon className="size-5" />
+            </div>
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-[#1e082b] tracking-tight m-0">
+                ¿Tienes veterinaria, tienda de mascotas o buscas distribuir MR. RABBIT?
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-600 mt-1 m-0">
+                Precios preferenciales por volumen, facturación disponible y envíos consolidados en
+                Chihuahua y toda la República Mexicana.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            asChild
+            className="min-h-[44px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs sm:text-sm px-6 shrink-0 gap-2"
+          >
+            <Link to="/mayoreo" className="no-underline whitespace-nowrap">
+              Ir a sección de Proveedores / Mayoreo
+              <ArrowRightIcon className="size-4 shrink-0" />
+            </Link>
+          </Button>
         </div>
       </section>
     </main>
