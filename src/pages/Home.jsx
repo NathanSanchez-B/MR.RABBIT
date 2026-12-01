@@ -18,8 +18,7 @@ import { useCart } from '../hooks/useCart';
 import { useFadeUp } from '../hooks/useFadeUp';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MOCK_PRODUCTS } from './Catalog';
-import HeroScene from '../components/HeroScene';
+import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 import cruellaImg from '../assets/cruella.jpg';
 import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
 import conejinaEspecialImg from '../assets/conejina-especial.jpg';
@@ -35,14 +34,13 @@ const CONEJINA_FORMULAS = [
   {
     id: 'clasica',
     name: 'Conejina Clásica',
-    subtitle: 'Fórmula Crecimiento y Energética',
+    subtitle: 'Crecimiento y Energía',
     badgeText: 'Etiqueta Verde',
     priceRef: 185,
     presentation: '1 kg',
     image: conejinaClasicaImg,
-    topBarClass: 'bg-[#10b981]',
     badgeClass: 'bg-[#10b981] text-white',
-    borderHoverClass: 'hover:border-[#10b981]',
+    accentBorder: 'border-emerald-200',
     idealFor: 'Hembras gestantes, lactancia y gazapos en desarrollo',
     proteinProfile: 'Mayor aporte de proteína y nutrientes esenciales',
     pelletType: 'Pellet estándar nutritivo de alta energía',
@@ -55,14 +53,13 @@ const CONEJINA_FORMULAS = [
   {
     id: 'especial',
     name: 'Conejina Especial',
-    subtitle: 'Fórmula Mantenimiento Adulto',
+    subtitle: 'Mantenimiento Adulto',
     badgeText: 'Etiqueta Morada',
     priceRef: 210,
     presentation: '1 kg',
     image: conejinaEspecialImg,
-    topBarClass: 'bg-[#8e22bb]',
     badgeClass: 'bg-[#8e22bb] text-white',
-    borderHoverClass: 'hover:border-[#8e22bb]/60',
+    accentBorder: 'border-purple-200',
     idealFor: 'Conejos adultos de interior y control de peso estable',
     proteinProfile: 'Proteína moderada balanceada para mantenimiento diario',
     pelletType: 'Pellet delgado de fácil masticación y alta palatabilidad',
@@ -75,14 +72,13 @@ const CONEJINA_FORMULAS = [
   {
     id: 'premium',
     name: 'Conejina Premium',
-    subtitle: 'Fórmula Botánica Funcional',
+    subtitle: 'Botánica Funcional',
     badgeText: 'Etiqueta Roja',
     priceRef: 250,
     presentation: '1 kg',
     image: conejinaPremiumImg,
-    topBarClass: 'bg-rose-600',
     badgeClass: 'bg-rose-600 text-white',
-    borderHoverClass: 'hover:border-rose-400',
+    accentBorder: 'border-rose-200',
     idealFor: 'Conejos exigentes, digestión sensible y refuerzo inmunológico',
     proteinProfile: 'Enriquecida con botánicos naturales y antioxidantes',
     pelletType: 'Pellet selecto con infusión floral aromática',
@@ -97,6 +93,7 @@ const CONEJINA_FORMULAS = [
 const REFERENCE_BUNDLES = [
   {
     id: 'paquete-clasico',
+    matchKeyword: 'clásico',
     name: 'Paquete Clásico',
     price: 450,
     formula: 'Base Conejina Clásica (Verde)',
@@ -107,6 +104,7 @@ const REFERENCE_BUNDLES = [
   },
   {
     id: 'paquete-especial',
+    matchKeyword: 'especial',
     name: 'Paquete Especial',
     price: 500,
     formula: 'Base Conejina Especial (Morada)',
@@ -117,6 +115,7 @@ const REFERENCE_BUNDLES = [
   },
   {
     id: 'paquete-premium',
+    matchKeyword: 'premium',
     name: 'Paquete Premium',
     price: 550,
     formula: 'Base Conejina Premium Botánica (Roja)',
@@ -137,18 +136,18 @@ const EXPLORE_CATEGORIES = [
   {
     slug: 'alimento-roedores',
     title: 'Alimento para roedores',
-    description: 'Pellets de alfalfa, mix botánico y nutrición especializada para cuyos y hámsteres.',
+    description: 'Pellets de alfalfa, mix botánico y nutrición para cuyos y hámsteres.',
     image: pelletsAlfalfaImg
   },
   {
     slug: 'snacks',
     title: 'Snacks y frutas',
-    description: 'Flores botánicas, tartas herbales, fruta deshidratada y premios naturales.',
+    description: 'Flores botánicas, tartas herbales, fruta deshidratada y premios.',
     image: snackTartaPremiumImg
   },
   {
     slug: 'paquetes',
-    title: 'Paquetes con Envío Gratis',
+    title: 'Paquetes Envío Gratis',
     description: 'Combos configurables a tu medida con envío sin costo incluido.',
     image: comparativaConejinasImg
   },
@@ -218,7 +217,7 @@ function Home() {
   const explicitNew = products.filter((p) => p.isNew === true);
   const newArrivals = (explicitNew.length > 0 ? explicitNew : products).slice(0, 4);
 
-  // Sección 3B: Paquetes en Firestore (isBundle === true o freeShipping === true o categoría paquetes)
+  // Sección 3B: Paquetes configurables (vincula productos reales de Firestore con los 3 niveles $450, $500, $550)
   const firestoreBundles = products.filter(
     (p) =>
       p.isBundle === true ||
@@ -227,35 +226,69 @@ function Home() {
       p.category === 'packs_especiales'
   );
 
+  const displayBundles = REFERENCE_BUNDLES.map((refPkg) => {
+    const matched = firestoreBundles.find((b) => {
+      const lowerName = String(b.name || '').toLowerCase();
+      return (
+        lowerName.includes(refPkg.matchKeyword) ||
+        lowerName.includes(refPkg.matchKeyword.replace('á', 'a')) ||
+        Math.round(Number(b.price)) === refPkg.price
+      );
+    });
+
+    if (matched) {
+      return {
+        id: matched.productId,
+        href: `/producto/${matched.productId}`,
+        name: matched.name,
+        price: Number(matched.price || refPkg.price),
+        formula: refPkg.formula,
+        imageSrc: resolveProductImage(matched.imageUrl ? matched : refPkg.image),
+        description: matched.description || refPkg.description,
+        bundleOptions: Array.isArray(matched.bundleOptions) ? matched.bundleOptions : [],
+        optionsPreview: refPkg.optionsPreview,
+        ctaLabel: 'Configurar Paquete'
+      };
+    }
+
+    return {
+      id: refPkg.id,
+      href: '/catalogo?categoria=paquetes',
+      name: refPkg.name,
+      price: refPkg.price,
+      formula: refPkg.formula,
+      imageSrc: refPkg.image,
+      description: refPkg.description,
+      bundleOptions: [],
+      optionsPreview: refPkg.optionsPreview,
+      ctaLabel: 'Elegir Opciones'
+    };
+  });
+
   // Sección 4: Promociones (isPromo === true)
   const promoProducts = products.filter((p) => p.isPromo === true);
 
   return (
-    <main className="w-full bg-[#faf7fc] text-zinc-900">
+    <main className="w-full bg-white text-zinc-900 pb-24">
       {/* =====================================================================
-          SECCIÓN 1 — HERO COMERCIAL HÍBRIDO (TIPOGRAFÍA DE BLOQUE COMPACTA + BENTO rounded-[28px])
+          SECCIÓN 1 — HERO COMERCIAL LIMPIO (DEGRADADO #faf7fc -> #ffffff + BENTO)
           ===================================================================== */}
-      <section className="relative overflow-hidden border-b border-purple-200/60 bg-[#faf7fc]">
-        {/* Capa ambiental translúcida general */}
-        <div className="pointer-events-none absolute inset-0 opacity-70">
-          <HeroScene />
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+      <section className="relative border-b border-purple-100 bg-gradient-to-b from-[#faf7fc] to-white">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Columna Izquierda: Tipografía de bloque compacta Wise/Refero + cápsulas + 3 badges */}
-            <div className="lg:col-span-6 flex flex-col items-start text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#8e22bb]/25 bg-white/95 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#8e22bb] shadow-2xs mb-5">
-                <span className="size-2 rounded-full bg-[#10b981]" />
-                MR. RABBIT · Nutrición Botánica Especializada
+            {/* Columna Izquierda: Titular condensado + CTAs + 3 badges de confianza */}
+            <div className="lg:col-span-6 flex flex-col items-start text-left min-w-0">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#8e22bb]/25 bg-white px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#8e22bb] whitespace-nowrap mb-4">
+                <span className="size-2 shrink-0 rounded-full bg-[#10b981]" />
+                <span>NUTRICIÓN BOTÁNICA ESPECIALIZADA</span>
               </div>
 
-              <h1 className="tracking-tight leading-[0.85] font-black uppercase text-[#1e082b] text-[clamp(2.5rem,5vw,5rem)] mb-5">
+              <h1 className="text-[2.35rem] sm:text-5xl lg:text-[4.5rem] leading-[0.95] tracking-tight font-black uppercase text-[#1e082b] mb-4">
                 ALIMENTO BOTÁNICO REAL PARA{' '}
                 <span className="text-[#8e22bb]">CONEJOS Y CUYOS</span>.
               </h1>
 
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl mb-7">
+              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl mb-6">
                 Desde nuestra línea de{' '}
                 <strong className="text-[#1e082b]">Conejina Clásica, Especial y Premium</strong>{' '}
                 enriquecida con caléndula, rosa de castilla y manzanilla, hasta henos frescos de
@@ -263,11 +296,11 @@ function Home() {
               </p>
 
               {/* Cápsulas de botones */}
-              <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white px-7 text-sm font-extrabold uppercase tracking-wider gap-2 shadow-sm"
+                  className="min-h-[46px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.98] text-white px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider gap-2"
                 >
                   <Link to="/catalogo" className="no-underline">
                     Explorar Catálogo
@@ -279,120 +312,121 @@ function Home() {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="rounded-full px-7 text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white/95 text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.97]"
+                  className="min-h-[46px] rounded-full px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.98]"
                 >
                   <a href="#paquetes" className="no-underline">
-                    <TruckIcon className="size-4 text-[#10b981] mr-1.5" />
+                    <TruckIcon className="size-4 text-[#10b981] mr-1.5 shrink-0" />
                     Paquetes Envío Gratis
                   </a>
                 </Button>
               </div>
 
-              {/* Tres badges de confianza alineados perfectamente abajo */}
-              <div className="mt-8 pt-6 border-t border-purple-200/70 grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
-                <div className="flex items-center gap-2.5 rounded-full border border-purple-200/80 bg-white/95 px-3.5 py-2 shadow-2xs">
+              {/* 3 tarjetas de confianza en fila compacta de 3 columnas en móvil */}
+              <div className="mt-6 pt-5 border-t border-purple-200/70 grid grid-cols-3 gap-2 sm:gap-3 w-full">
+                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
                   <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[#10b981]">
                     <TruckIcon className="size-3.5" />
                   </div>
-                  <div className="text-[11px] leading-tight">
-                    <strong className="block text-[#1e082b] font-extrabold">
+                  <div className="text-[11px] leading-tight min-w-0">
+                    <strong className="block text-[#1e082b] font-extrabold truncate">
                       Envío gratis
                     </strong>
-                    <span className="text-zinc-500">En paquetes</span>
+                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
+                      En paquetes
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-full border border-purple-200/80 bg-white/95 px-3.5 py-2 shadow-2xs">
+                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
                   <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-purple-50 text-[#8e22bb]">
                     <LeafIcon className="size-3.5" />
                   </div>
-                  <div className="text-[11px] leading-tight">
-                    <strong className="block text-[#1e082b] font-extrabold">100% natural</strong>
-                    <span className="text-zinc-500">Sin conservadores</span>
+                  <div className="text-[11px] leading-tight min-w-0">
+                    <strong className="block text-[#1e082b] font-extrabold truncate">
+                      100% natural
+                    </strong>
+                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
+                      Botánicos
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-full border border-purple-200/80 bg-white/95 px-3.5 py-2 shadow-2xs">
+                <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5 rounded-2xl sm:rounded-full border border-purple-200/80 bg-white px-2 py-2.5 sm:px-3.5 sm:py-2">
                   <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[#1e082b]">
                     <ShieldCheckIcon className="size-3.5" />
                   </div>
-                  <div className="text-[11px] leading-tight">
-                    <strong className="block text-[#1e082b] font-extrabold">Pago seguro</strong>
-                    <span className="text-zinc-500">MercadoPago</span>
+                  <div className="text-[11px] leading-tight min-w-0">
+                    <strong className="block text-[#1e082b] font-extrabold truncate">
+                      Pago seguro
+                    </strong>
+                    <span className="text-[10px] sm:text-[11px] text-zinc-500 block truncate">
+                      MercadoPago
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Columna Derecha: Bento Grid con bordes rounded-[28px] */}
-            <div className="lg:col-span-6">
-              <div
-                id="mr-rabbit-hero-scene"
-                data-scene-slot="hero-canvas"
-                className="relative mx-auto w-full rounded-[28px] border border-purple-200/80 bg-[#faf7fc] p-4 sm:p-5 shadow-md overflow-hidden"
-              >
-                {/* Fondo ambiental ligero detrás del bento */}
-                <div className="pointer-events-none absolute inset-0 z-0">
-                  <HeroScene />
-                </div>
-
-                <div className="relative z-10 grid grid-cols-12 gap-3.5 items-stretch">
-                  {/* Tarjeta Grande: Cruella con fondo lavanda suave y rounded-[28px] */}
-                  <div className="col-span-12 sm:col-span-7 flex flex-col justify-between rounded-[28px] border border-purple-200/90 bg-[#f3e8ff] p-3.5 shadow-xs">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[22px] bg-[#ead7ff]">
+            {/* Columna Derecha: Bento Grid con fondo lavanda suave bg-[#f3e8fa] y badges compactos */}
+            <div className="lg:col-span-6 min-w-0">
+              <div className="mx-auto w-full rounded-[28px] border border-purple-200/70 bg-[#faf7fc] p-3 sm:p-5">
+                <div className="grid grid-cols-12 gap-3 items-stretch">
+                  {/* Tarjeta Grande: Fórmulas Exclusivas con fondo lavanda suave bg-[#f3e8fa] */}
+                  <div className="col-span-12 sm:col-span-7 flex flex-col justify-between rounded-[24px] border border-purple-200/80 bg-[#f3e8fa] p-3">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-[#f3e8fa]">
                       <img
                         src={cruellaImg}
                         alt="Cruella — Mascota Oficial MR. RABBIT"
                         loading="eager"
                         className="h-full w-full object-cover object-center"
                       />
-                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-3 py-1 hover:bg-[#8e22bb]">
+                      <div className="absolute top-2.5 left-2.5">
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 hover:bg-[#8e22bb]">
                           FÓRMULAS EXCLUSIVAS
                         </Badge>
                       </div>
                     </div>
 
-                    <div className="pt-3.5 px-1 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block">
+                    <div className="pt-3 px-1 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block truncate">
                           LÍNEA CONEJINA MR. RABBIT
                         </span>
-                        <p className="text-xs sm:text-sm font-extrabold text-[#1e082b] m-0">
-                          Clásica · Especial · Premium Botánica
+                        <p className="text-xs sm:text-sm font-extrabold text-[#1e082b] m-0 truncate">
+                          Clásica · Especial · Premium
                         </p>
                       </div>
                       <a
                         href="#comparativa-conejinas"
-                        className="rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold text-[#8e22bb] hover:bg-white shrink-0 no-underline shadow-2xs"
+                        className="rounded-full bg-white border border-purple-200/80 px-3 py-1.5 text-xs font-extrabold text-[#8e22bb] hover:bg-purple-50 shrink-0 no-underline whitespace-nowrap"
                       >
-                        Comparar →
+                        Comparar &rarr;
                       </a>
                     </div>
                   </div>
 
-                  {/* Tarjetas Laterales: Heno de Avena y Tubo Mix de Hierbas en tarjetas blancas rounded-[28px] con p-3 bg-white */}
-                  <div className="col-span-12 sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-3.5">
+                  {/* Tarjetas Laterales: Heno de Avena y Tubo Mix con badges compactos */}
+                  <div className="col-span-12 sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-3">
                     <Link
                       to="/catalogo?categoria=alimento-conejos"
-                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
+                      className="group flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
                     >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-2">
+                      <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
                         <img
                           src={henoAvenaImg}
                           alt="Heno de Avena MR. RABBIT 1 kg"
                           loading="eager"
                           className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
-                        <span className="absolute top-2.5 left-2.5 rounded-full bg-[#10b981] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-2xs">
+                        <span className="absolute top-2 left-2 rounded-full bg-[#10b981] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
                           CORTE FRESCO
                         </span>
                       </div>
-                      <div className="px-1">
-                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug m-0">
+                      <div className="px-0.5">
+                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
                           Heno de Avena MR. RABBIT 1 kg
                         </p>
-                        <span className="text-xs font-black text-[#8e22bb] block mt-0.5">
+                        <span className="text-xs font-black text-[#8e22bb] block mt-1">
                           $165.00 MXN
                         </span>
                       </div>
@@ -400,24 +434,24 @@ function Home() {
 
                     <Link
                       to="/catalogo?categoria=snacks"
-                      className="group flex flex-col justify-between rounded-[28px] border border-zinc-200/90 bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md no-underline"
+                      className="group flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
                     >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-2">
+                      <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
                         <img
                           src={tuboParaRoerImg}
                           alt="Tubo Mix de Hierbas MR. RABBIT"
                           loading="eager"
                           className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                         />
-                        <span className="absolute top-2.5 left-2.5 rounded-full bg-[#8e22bb] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-2xs">
+                        <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
                           100% BOTÁNICO
                         </span>
                       </div>
-                      <div className="px-1">
-                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug m-0">
+                      <div className="px-0.5">
+                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] leading-snug line-clamp-2 m-0">
                           Tubo para Roer Mix de Hierbas
                         </p>
-                        <span className="text-xs font-black text-[#8e22bb] block mt-0.5">
+                        <span className="text-xs font-black text-[#8e22bb] block mt-1">
                           $115.00 MXN
                         </span>
                       </div>
@@ -431,19 +465,19 @@ function Home() {
       </section>
 
       {/* =====================================================================
-          SECCIÓN 2 — NOVEDADES EN TIENDA (BENTO CARDS rounded-[28px] + p-3 bg-white)
+          SECCIÓN 2 — NOVEDADES EN TIENDA (2 COLUMNAS EN MÓVIL + TARJETAS COMPACTAS)
           ===================================================================== */}
       <section data-fade-up className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-zinc-200/80">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-[#faf7fc] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#8e22bb] mb-2">
               <SparklesIcon className="size-3.5 text-[#8e22bb]" />
               Recién llegados
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
+            <h2 className="text-2xl sm:text-3xl font-black uppercase leading-[0.9] tracking-tight text-[#1e082b] m-0">
               Novedades en Tienda
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 mt-1 m-0">
+            <p className="text-xs sm:text-sm text-zinc-500 mt-1.5 m-0">
               Incorporaciones recientes en alimento botánico, henos selectos y premios naturales.
             </p>
           </div>
@@ -452,9 +486,9 @@ function Home() {
             asChild
             variant="outline"
             size="sm"
-            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
+            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
           >
-            <Link to="/catalogo" className="no-underline">
+            <Link to="/catalogo" className="no-underline whitespace-nowrap">
               Ver catálogo completo
               <ArrowRightIcon className="size-4 ml-1" />
             </Link>
@@ -462,33 +496,33 @@ function Home() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-88 rounded-[28px] border border-zinc-200 bg-white p-4 animate-pulse"
+                className="h-72 sm:h-88 rounded-[22px] sm:rounded-[28px] border border-zinc-200 bg-zinc-50 p-2.5 sm:p-4 animate-pulse"
               />
             ))}
           </div>
         ) : newArrivals.length === 0 ? (
-          <div className="rounded-[28px] border border-zinc-200 bg-white p-8 text-center shadow-2xs">
+          <div className="rounded-[24px] border border-zinc-200 bg-zinc-50 p-8 text-center">
             <p className="text-sm text-zinc-600 m-0">
               Muy pronto publicaremos nuevos lanzamientos en nuestro catálogo.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {newArrivals.map((product) => {
               const isJustAdded = Boolean(recentlyAddedMap?.[product.productId]);
               return (
                 <article
                   key={product.productId}
-                  className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
+                  className="group flex flex-col justify-between overflow-hidden rounded-[22px] sm:rounded-[28px] border border-zinc-200/90 bg-white p-2.5 sm:p-4 transition-colors duration-200 hover:border-[#8e22bb]/50"
                 >
                   <div>
                     <Link
                       to={`/producto/${product.productId}`}
-                      className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
+                      className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3 no-underline"
                     >
                       <img
                         src={resolveProductImage(product)}
@@ -496,24 +530,26 @@ function Home() {
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                       />
-                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
+                      <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 hover:bg-[#8e22bb]">
                           NUEVO
                         </Badge>
                         {product.freeShipping && (
-                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
+                          <Badge className="rounded-full bg-[#10b981] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 hover:bg-[#10b981]">
                             ENVÍO GRATIS
                           </Badge>
                         )}
                       </div>
                     </Link>
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
-                      <span className="text-[#8e22bb]">{product.category}</span>
-                      <span>{product.petType}</span>
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
+                      <span className="text-[#8e22bb] truncate">
+                        {formatCategoryLabel(product.category)}
+                      </span>
+                      <span className="shrink-0 hidden sm:inline">{product.petType}</span>
                     </div>
 
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#1e082b] leading-snug line-clamp-2 min-h-[2.5rem] mb-2">
                       <Link
                         to={`/producto/${product.productId}`}
                         className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
@@ -521,28 +557,21 @@ function Home() {
                         {product.name}
                       </Link>
                     </h3>
-
-                    <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
-                      {product.description}
-                    </p>
                   </div>
 
-                  <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                        Precio
-                      </span>
-                      <span className="text-base font-black text-[#1e082b]">
-                        ${Number(product.price || 0).toFixed(2)}{' '}
-                        <span className="text-[11px] font-normal text-zinc-500">MXN</span>
-                      </span>
+                  <div className="pt-2.5 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="leading-none">
+                      <span className="text-sm sm:text-base font-black text-[#1e082b]">
+                        ${Number(product.price || 0).toFixed(2)}
+                      </span>{' '}
+                      <span className="text-[10px] font-semibold text-zinc-500">MXN</span>
                     </div>
 
                     {product.isBundle ? (
                       <Button
                         asChild
                         size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold text-xs px-4"
+                        className="h-auto rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-3 py-1.5 w-full sm:w-auto"
                       >
                         <Link to={`/producto/${product.productId}`} className="no-underline">
                           Configurar
@@ -553,7 +582,7 @@ function Home() {
                         type="button"
                         size="sm"
                         onClick={() => addToCart(product, 1)}
-                        className={`rounded-full font-bold text-xs gap-1.5 px-4 active:scale-[0.97] transition-pill ${
+                        className={`h-auto rounded-full font-bold text-xs gap-1 px-3 py-1.5 w-full sm:w-auto active:scale-[0.97] ${
                           isJustAdded
                             ? 'bg-[#10b981] hover:bg-[#10b981] text-white'
                             : 'bg-[#8e22bb] hover:bg-[#771b9e] text-white'
@@ -561,18 +590,18 @@ function Home() {
                       >
                         {isJustAdded ? (
                           <>
-                            <CheckCircle2Icon className="size-3.5" />
-                            ¡Agregado!
+                            <CheckCircle2Icon className="size-3.5 shrink-0" />
+                            ¡Listo!
                           </>
                         ) : (
                           <>
-                            <ShoppingBagIcon className="size-3.5" />
+                            <ShoppingBagIcon className="size-3.5 shrink-0" />
                             Agregar
                           </>
                         )}
                       </Button>
                     ) : (
-                      <Badge variant="outline" className="rounded-full text-zinc-400">
+                      <Badge variant="outline" className="rounded-full text-zinc-400 w-fit">
                         Agotado
                       </Badge>
                     )}
@@ -585,141 +614,28 @@ function Home() {
       </section>
 
       {/* =====================================================================
-          SECCIÓN 3 — COMPARATIVA DE CONEJINAS + PAQUETES CON ENVÍO GRATIS
+          SECCIÓN 3 — BANDA LAVANDA (#f7f2fa): COMPARATIVA DE CONEJINAS + 3 PAQUETES
           ===================================================================== */}
       <section
         id="comparativa-conejinas"
         data-fade-up
-        className="border-y border-zinc-200/90 bg-white py-14 lg:py-16"
+        className="border-y border-purple-200/70 bg-[#f7f2fa] py-12 sm:py-16"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Encabezado Comparativa */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#8e22bb]/20 bg-[#faf7fc] px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
-                <LeafIcon className="size-3.5 text-[#10b981]" />
-                Nutrición por etapa
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
-                Comparativa de Fórmulas Conejina MR. RABBIT
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-500 mt-1 m-0">
-                Elige el alimento base ideal según la edad, actividad y sensibilidad digestiva de tu
-                conejo.
-              </p>
-            </div>
-
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
-            >
-              <Link to="/catalogo?categoria=alimento-conejos" className="no-underline">
-                Ver línea Conejina
-                <ArrowRightIcon className="size-4 ml-1" />
-              </Link>
-            </Button>
-          </div>
-
-          {/* Tarjetas Comparativas con empaques reales en aspect-square + object-contain p-3 bg-white */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-14">
-            {CONEJINA_FORMULAS.map((formula) => (
-              <article
-                key={formula.id}
-                className={`group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${formula.borderHoverClass}`}
-              >
-                <div>
-                  <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-4">
-                    <img
-                      src={formula.image}
-                      alt={formula.name}
-                      loading="lazy"
-                      className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-2xs ${formula.badgeClass}`}
-                      >
-                        <span className="size-1.5 rounded-full bg-white" />
-                        {formula.badgeText}
-                      </span>
-                    </div>
-                    <span className="absolute bottom-3 right-3 rounded-full bg-white/95 backdrop-blur-xs border border-zinc-200 px-3 py-1 text-xs font-black text-[#1e082b] shadow-2xs">
-                      ${formula.priceRef.toFixed(2)} MXN · {formula.presentation}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xl font-black uppercase tracking-tight text-[#1e082b] mb-0.5">
-                    {formula.name}
-                  </h3>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8e22bb] mb-3.5">
-                    {formula.subtitle}
-                  </p>
-
-                  <div className="rounded-2xl bg-[#faf7fc] border border-purple-100 p-3.5 mb-4 space-y-2 text-xs">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-                        Ideal para
-                      </span>
-                      <span className="font-semibold text-zinc-800">{formula.idealFor}</span>
-                    </div>
-                    <div className="pt-2 border-t border-purple-100">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-                        Perfil nutricional
-                      </span>
-                      <span className="font-semibold text-zinc-800">{formula.proteinProfile}</span>
-                    </div>
-                    <div className="pt-2 border-t border-purple-100">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-                        Tipo de pellet
-                      </span>
-                      <span className="font-semibold text-zinc-800">{formula.pelletType}</span>
-                    </div>
-                  </div>
-
-                  <ul className="space-y-2 text-xs text-zinc-600 list-none p-0 m-0 mb-5">
-                    {formula.highlights.map((point) => (
-                      <li key={point} className="flex items-start gap-2">
-                        <CheckCircle2Icon className="size-4 text-[#10b981] shrink-0 mt-0.5" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+          {/* Panel blanco elevado de Comparativa de Conejinas */}
+          <div className="rounded-[28px] bg-white p-5 sm:p-8 shadow-[0_6px_20px_rgba(0,0,0,0.08)] border border-purple-100/80">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-6 border-b border-zinc-200/80">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-[#f7f2fa] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#8e22bb] mb-2">
+                  <LeafIcon className="size-3.5 text-[#10b981]" />
+                  Nutrición por etapa
                 </div>
-
-                <Button
-                  asChild
-                  variant="outline"
-                  className="w-full rounded-full border-zinc-300 bg-white font-bold text-xs text-[#1e082b] hover:border-[#8e22bb] hover:bg-purple-50 hover:text-[#8e22bb] active:scale-[0.97]"
-                >
-                  <Link to="/catalogo?categoria=alimento-conejos" className="no-underline">
-                    Ver {formula.name} en Catálogo
-                    <ArrowRightIcon className="size-3.5 ml-1" />
-                  </Link>
-                </Button>
-              </article>
-            ))}
-          </div>
-
-          {/* Sub-bloque: Paquetes Configurables con Envío Gratis (#paquetes) */}
-          <div
-            id="paquetes"
-            data-fade-up
-            className="scroll-mt-20 rounded-[28px] border border-purple-200/80 bg-[#faf7fc] p-6 sm:p-8"
-          >
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 mb-6 border-b border-purple-200/60">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-[#10b981]/30 px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-800 mb-2.5">
-                  <TruckIcon className="size-3.5 text-[#10b981]" />
-                  Envío Gratis Incluido
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
-                  Paquetes Configurables con Envío Gratis
-                </h3>
-                <p className="text-xs sm:text-sm text-zinc-600 mt-1 max-w-2xl m-0">
-                  Elige tu paquete según la fórmula de Conejina que prefieras y personaliza tus
-                  complementos de heno y snacks antes de agregarlo al carrito.
+                <h2 className="text-2xl sm:text-3xl font-black uppercase leading-[0.9] tracking-tight text-[#1e082b] m-0">
+                  Comparativa de Conejinas MR. RABBIT
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-500 mt-1.5 m-0">
+                  Elige el alimento base ideal según la edad, actividad y sensibilidad digestiva de
+                  tu conejo.
                 </p>
               </div>
 
@@ -727,143 +643,182 @@ function Home() {
                 asChild
                 variant="outline"
                 size="sm"
-                className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit shrink-0 px-5"
+                className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
               >
-                <Link to="/catalogo?categoria=paquetes" className="no-underline">
+                <Link to="/catalogo?categoria=alimento-conejos" className="no-underline whitespace-nowrap">
+                  Ver línea Conejina
+                  <ArrowRightIcon className="size-4 ml-1" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {CONEJINA_FORMULAS.map((formula) => (
+                <article
+                  key={formula.id}
+                  className={`flex flex-col justify-between rounded-[24px] border ${formula.accentBorder} bg-[#fcfafd] p-4 sm:p-5`}
+                >
+                  <div>
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-4">
+                      <img
+                        src={formula.image}
+                        alt={formula.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain object-center"
+                      />
+                      <span
+                        className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${formula.badgeClass}`}
+                      >
+                        {formula.badgeText}
+                      </span>
+                      <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white border border-zinc-200 px-2.5 py-1 text-xs font-black text-[#1e082b]">
+                        ${formula.priceRef.toFixed(0)} MXN · {formula.presentation}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg sm:text-xl font-black uppercase leading-tight tracking-tight text-[#1e082b] mb-0.5">
+                      {formula.name}
+                    </h3>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8e22bb] mb-3">
+                      {formula.subtitle}
+                    </p>
+
+                    <dl className="rounded-2xl bg-white border border-zinc-200/80 p-3 mb-4 space-y-2 text-xs m-0">
+                      <div>
+                        <dt className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+                          Ideal para
+                        </dt>
+                        <dd className="font-semibold text-zinc-800 m-0">{formula.idealFor}</dd>
+                      </div>
+                      <div className="pt-2 border-t border-zinc-100">
+                        <dt className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+                          Perfil nutricional
+                        </dt>
+                        <dd className="font-semibold text-zinc-800 m-0">{formula.proteinProfile}</dd>
+                      </div>
+                      <div className="pt-2 border-t border-zinc-100">
+                        <dt className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+                          Tipo de pellet
+                        </dt>
+                        <dd className="font-semibold text-zinc-800 m-0">{formula.pelletType}</dd>
+                      </div>
+                    </dl>
+
+                    <ul className="space-y-1.5 text-xs text-zinc-600 list-none p-0 m-0 mb-4">
+                      {formula.highlights.map((point) => (
+                        <li key={point} className="flex items-start gap-2">
+                          <CheckCircle2Icon className="size-4 text-[#10b981] shrink-0 mt-0.5" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="w-full min-h-[42px] rounded-full border-zinc-300 bg-white font-bold text-xs text-[#1e082b] hover:border-[#8e22bb] hover:bg-purple-50 hover:text-[#8e22bb]"
+                  >
+                    <Link to="/catalogo?categoria=alimento-conejos" className="no-underline">
+                      Ver {formula.name}
+                      <ArrowRightIcon className="size-3.5 ml-1" />
+                    </Link>
+                  </Button>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          {/* 3 Paquetes Configurables ($450, $500, $550 MXN) con badge verde de Envío Gratis */}
+          <div id="paquetes" className="scroll-mt-20">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-purple-200/70">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-[#10b981]/30 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-800 mb-2">
+                  <TruckIcon className="size-3.5 text-[#10b981]" />
+                  Envío Gratis Incluido
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black uppercase leading-[0.9] tracking-tight text-[#1e082b] m-0">
+                  Paquetes Configurables
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-600 mt-1.5 max-w-2xl m-0">
+                  Elige tu paquete ($450, $500 o $550 MXN) y personaliza tus complementos de heno y
+                  snacks antes de agregarlo al carrito.
+                </p>
+              </div>
+
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit shrink-0 px-5"
+              >
+                <Link to="/catalogo?categoria=paquetes" className="no-underline whitespace-nowrap">
                   Ver todos los paquetes
                   <ArrowRightIcon className="size-4 ml-1" />
                 </Link>
               </Button>
             </div>
 
-            {firestoreBundles.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {firestoreBundles.slice(0, 3).map((bundle) => (
-                  <article
-                    key={bundle.productId}
-                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
-                  >
-                    <div>
-                      <Link
-                        to={`/producto/${bundle.productId}`}
-                        className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
-                      >
-                        <img
-                          src={resolveProductImage(bundle.imageUrl || conejinaEspecialImg)}
-                          alt={bundle.name}
-                          loading="lazy"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
-                            <TruckIcon className="size-3 mr-1" />
-                            ENVÍO GRATIS
-                          </Badge>
-                          {bundle.isBundle && (
-                            <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
-                              CONFIGURABLE
-                            </Badge>
-                          )}
-                        </div>
-                      </Link>
-
-                      <h4 className="text-lg font-extrabold text-[#1e082b] mb-1">
-                        <Link
-                          to={`/producto/${bundle.productId}`}
-                          className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
-                        >
-                          {bundle.name}
-                        </Link>
-                      </h4>
-                      <p className="text-xs text-zinc-500 leading-relaxed mb-3.5 line-clamp-2">
-                        {bundle.description}
-                      </p>
-
-                      {Array.isArray(bundle.bundleOptions) && bundle.bundleOptions.length > 0 && (
-                        <div className="rounded-2xl bg-[#faf7fc] border border-purple-100 p-3 mb-4">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-1.5">
-                            Opciones que podrás elegir:
-                          </span>
-                          <ul className="space-y-1 text-xs text-zinc-700 list-none p-0 m-0">
-                            {bundle.bundleOptions.map((opt) => (
-                              <li key={opt.label} className="flex items-start gap-1.5">
-                                <PackageIcon className="size-3.5 text-[#10b981] shrink-0 mt-0.5" />
-                                <span>
-                                  <strong className="text-[#1e082b]">{opt.label}:</strong>{' '}
-                                  {Array.isArray(opt.choices) ? opt.choices.join(' / ') : ''}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#10b981] block">
-                          Envío incluido
-                        </span>
-                        <span className="text-xl font-black text-[#1e082b]">
-                          ${Number(bundle.price || 0).toFixed(2)}{' '}
-                          <span className="text-xs font-normal text-zinc-500">MXN</span>
-                        </span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {displayBundles.map((pkg) => (
+                <article
+                  key={pkg.id}
+                  className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 transition-colors duration-200 hover:border-[#8e22bb]/50"
+                >
+                  <div>
+                    <Link
+                      to={pkg.href}
+                      className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
+                    >
+                      <img
+                        src={pkg.imageSrc}
+                        alt={pkg.name}
+                        loading="lazy"
+                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                        <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 hover:bg-[#10b981]">
+                          <TruckIcon className="size-3 mr-1" />
+                          ENVÍO GRATIS
+                        </Badge>
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 hover:bg-[#8e22bb]">
+                          CONFIGURABLE
+                        </Badge>
                       </div>
+                    </Link>
 
-                      <Button
-                        asChild
-                        size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold px-5"
-                      >
-                        <Link to={`/producto/${bundle.productId}`} className="no-underline">
-                          Configurar Paquete
-                        </Link>
-                      </Button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {REFERENCE_BUNDLES.map((pkg) => (
-                  <article
-                    key={pkg.id}
-                    className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
-                  >
-                    <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-1">
+                      {pkg.formula}
+                    </span>
+                    <h3 className="text-lg font-extrabold text-[#1e082b] mb-1">
                       <Link
-                        to="/catalogo?categoria=paquetes"
-                        className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
+                        to={pkg.href}
+                        className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
                       >
-                        <img
-                          src={pkg.image}
-                          alt={pkg.name}
-                          loading="lazy"
-                          className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
-                            <TruckIcon className="size-3 mr-1" />
-                            ENVÍO GRATIS
-                          </Badge>
-                          <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
-                            CONFIGURABLE
-                          </Badge>
-                        </div>
+                        {pkg.name}
                       </Link>
+                    </h3>
+                    <p className="text-xs text-zinc-500 leading-relaxed mb-3.5 line-clamp-2">
+                      {pkg.description}
+                    </p>
 
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-1">
-                        {pkg.formula}
+                    <div className="rounded-2xl bg-[#faf7fc] border border-purple-100 p-3 mb-4">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-1.5">
+                        Personalizable al comprar:
                       </span>
-                      <h4 className="text-lg font-extrabold text-[#1e082b] mb-1">{pkg.name}</h4>
-                      <p className="text-xs text-zinc-500 leading-relaxed mb-3.5">
-                        {pkg.description}
-                      </p>
-
-                      <div className="rounded-2xl bg-[#faf7fc] border border-purple-100 p-3 mb-4">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-1.5">
-                          Configurable a tu gusto:
-                        </span>
+                      {pkg.bundleOptions.length > 0 ? (
+                        <ul className="space-y-1 text-xs text-zinc-700 list-none p-0 m-0">
+                          {pkg.bundleOptions.map((opt) => (
+                            <li key={opt.label} className="flex items-start gap-1.5">
+                              <PackageIcon className="size-3.5 text-[#10b981] shrink-0 mt-0.5" />
+                              <span>
+                                <strong className="text-[#1e082b]">{opt.label}:</strong>{' '}
+                                {Array.isArray(opt.choices) ? opt.choices.join(' / ') : ''}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
                         <ul className="space-y-1 text-xs text-zinc-700 list-none p-0 m-0">
                           {pkg.optionsPreview.map((opt) => (
                             <li key={opt} className="flex items-center gap-1.5">
@@ -872,52 +827,52 @@ function Home() {
                             </li>
                           ))}
                         </ul>
-                      </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#10b981] block">
+                        Envío incluido
+                      </span>
+                      <span className="text-lg sm:text-xl font-black text-[#1e082b]">
+                        ${pkg.price.toFixed(0)}{' '}
+                        <span className="text-xs font-normal text-zinc-500">MXN</span>
+                      </span>
                     </div>
 
-                    <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#10b981] block">
-                          Envío incluido
-                        </span>
-                        <span className="text-xl font-black text-[#1e082b]">
-                          ${pkg.price.toFixed(2)}{' '}
-                          <span className="text-xs font-normal text-zinc-500">MXN</span>
-                        </span>
-                      </div>
-
-                      <Button
-                        asChild
-                        size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold px-5"
-                      >
-                        <Link to="/catalogo?categoria=paquetes" className="no-underline">
-                          Elegir Opciones
-                        </Link>
-                      </Button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
+                    <Button
+                      asChild
+                      size="sm"
+                      className="min-h-[40px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-4"
+                    >
+                      <Link to={pkg.href} className="no-underline whitespace-nowrap">
+                        {pkg.ctaLabel}
+                      </Link>
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          SECCIÓN 4 — PROMOCIONES (TARJETAS COMERCIALES rounded-[28px] + OBJECT-CONTAIN)
+          SECCIÓN 4 — PROMOCIONES (UNIFICADA CON NOVEDADES: 2 COLS EN MÓVIL)
           ===================================================================== */}
       <section data-fade-up className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-zinc-200/80">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-[#faf7fc] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#8e22bb] mb-2">
               <TagIcon className="size-3.5 text-[#8e22bb]" />
               Promociones Especiales
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
-              Ofertas y Combos de Temporada
+            <h2 className="text-2xl sm:text-3xl font-black uppercase leading-[0.9] tracking-tight text-[#1e082b] m-0">
+              Promociones de Temporada
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 mt-1 m-0">
+            <p className="text-xs sm:text-sm text-zinc-500 mt-1.5 m-0">
               Aprovecha precios especiales en alimento, henos selectos y premios naturales.
             </p>
           </div>
@@ -926,28 +881,28 @@ function Home() {
             asChild
             variant="outline"
             size="sm"
-            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] active:scale-[0.97] w-fit px-5"
+            className="rounded-full border-zinc-300 bg-white font-bold text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb] w-fit px-5"
           >
-            <Link to="/catalogo?promociones=1" className="no-underline">
-              Ver promociones en catálogo
+            <Link to="/catalogo?promociones=1" className="no-underline whitespace-nowrap">
+              Ver promociones
               <ArrowRightIcon className="size-4 ml-1" />
             </Link>
           </Button>
         </div>
 
         {promoProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
             {promoProducts.slice(0, 3).map((product) => {
               const isJustAdded = Boolean(recentlyAddedMap?.[product.productId]);
               return (
                 <article
                   key={product.productId}
-                  className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
+                  className="group flex flex-col justify-between overflow-hidden rounded-[22px] sm:rounded-[28px] border border-zinc-200/90 bg-white p-2.5 sm:p-4 transition-colors duration-200 hover:border-[#8e22bb]/50"
                 >
                   <div>
                     <Link
                       to={`/producto/${product.productId}`}
-                      className="relative block aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
+                      className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3 no-underline"
                     >
                       <img
                         src={resolveProductImage(product)}
@@ -955,24 +910,26 @@ function Home() {
                         loading="lazy"
                         className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                       />
-                      <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#8e22bb]">
-                          PROMOCIÓN
+                      <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 hover:bg-[#8e22bb]">
+                          PROMO
                         </Badge>
                         {product.freeShipping && (
-                          <Badge className="rounded-full bg-[#10b981] text-white text-[10px] font-black uppercase tracking-wider hover:bg-[#10b981]">
+                          <Badge className="rounded-full bg-[#10b981] text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 hover:bg-[#10b981]">
                             ENVÍO GRATIS
                           </Badge>
                         )}
                       </div>
                     </Link>
 
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
-                      <span className="text-[#8e22bb]">{product.category}</span>
-                      <span>{product.petType}</span>
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
+                      <span className="text-[#8e22bb] truncate">
+                        {formatCategoryLabel(product.category)}
+                      </span>
+                      <span className="shrink-0 hidden sm:inline">{product.petType}</span>
                     </div>
 
-                    <h3 className="text-base font-extrabold text-[#1e082b] leading-snug mb-1.5">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#1e082b] leading-snug line-clamp-2 min-h-[2.5rem] mb-2">
                       <Link
                         to={`/producto/${product.productId}`}
                         className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
@@ -980,63 +937,61 @@ function Home() {
                         {product.name}
                       </Link>
                     </h3>
-
-                    <p className="text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-4">
-                      {product.description}
-                    </p>
                   </div>
 
-                  <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
-                        Precio promo
-                      </span>
-                      <span className="text-lg font-black text-[#1e082b]">
-                        ${Number(product.price || 0).toFixed(2)}{' '}
-                        <span className="text-xs font-normal text-zinc-500">MXN</span>
-                      </span>
+                  <div className="pt-2.5 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="leading-none">
+                      <span className="text-sm sm:text-base font-black text-[#1e082b]">
+                        ${Number(product.price || 0).toFixed(2)}
+                      </span>{' '}
+                      <span className="text-[10px] font-semibold text-zinc-500">MXN</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      {!product.isBundle && product.stock > 0 && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={isJustAdded ? 'default' : 'outline'}
-                          className={`rounded-full font-bold text-xs active:scale-[0.97] transition-pill ${
-                            isJustAdded
-                              ? 'bg-[#10b981] hover:bg-[#10b981] border-[#10b981] text-white'
-                              : 'border-zinc-300 bg-white text-[#1e082b] hover:border-[#8e22bb] hover:text-[#8e22bb]'
-                          }`}
-                          onClick={() => addToCart(product, 1)}
-                        >
-                          {isJustAdded ? (
-                            <>
-                              <CheckCircle2Icon className="size-3.5" />
-                              ¡Agregado!
-                            </>
-                          ) : (
-                            'Agregar'
-                          )}
-                        </Button>
-                      )}
+                    {product.isBundle ? (
                       <Button
                         asChild
                         size="sm"
-                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold text-xs px-4"
+                        className="h-auto rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-3 py-1.5 w-full sm:w-auto"
                       >
                         <Link to={`/producto/${product.productId}`} className="no-underline">
-                          Ver detalle
+                          Configurar
                         </Link>
                       </Button>
-                    </div>
+                    ) : product.stock > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => addToCart(product, 1)}
+                        className={`h-auto rounded-full font-bold text-xs gap-1 px-3 py-1.5 w-full sm:w-auto active:scale-[0.97] ${
+                          isJustAdded
+                            ? 'bg-[#10b981] hover:bg-[#10b981] text-white'
+                            : 'bg-[#8e22bb] hover:bg-[#771b9e] text-white'
+                        }`}
+                      >
+                        {isJustAdded ? (
+                          <>
+                            <CheckCircle2Icon className="size-3.5 shrink-0" />
+                            ¡Listo!
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBagIcon className="size-3.5 shrink-0" />
+                            Agregar
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <Badge variant="outline" className="rounded-full text-zinc-400 w-fit">
+                        Agotado
+                      </Badge>
+                    )}
                   </div>
                 </article>
               );
             })}
           </div>
         ) : (
-          <div className="rounded-[28px] border border-zinc-200/90 bg-white p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="rounded-[28px] border border-zinc-200/90 bg-[#faf7fc] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-extrabold text-[#1e082b] mb-1">
                 ¿Buscas el mejor valor por tu compra?
@@ -1049,10 +1004,10 @@ function Home() {
             </div>
             <Button
               asChild
-              className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.97] text-white font-bold shrink-0 px-6"
+              className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold shrink-0 px-6"
             >
               <Link to="/catalogo?categoria=paquetes" className="no-underline">
-                Explorar Paquetes con Envío Gratis
+                Explorar Paquetes
               </Link>
             </Button>
           </div>
@@ -1060,38 +1015,40 @@ function Home() {
       </section>
 
       {/* =====================================================================
-          SECCIÓN 5 — EXPLORAR POR CATEGORÍA (rounded-[28px] + OBJECT-CONTAIN P-3 BG-WHITE)
+          SECCIÓN 5 — EXPLORAR POR CATEGORÍA (BENTO rounded-[28px])
           ===================================================================== */}
-      <section data-fade-up className="mx-auto max-w-7xl px-4 pb-20 pt-2 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-zinc-200/80">
+      <section data-fade-up className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-7 border-b border-zinc-200/80">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-white px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-2.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#8e22bb]/20 bg-[#faf7fc] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#8e22bb] mb-2">
               <SparklesIcon className="size-3.5 text-[#8e22bb]" />
               Compra por departamento
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
+            <h2 className="text-2xl sm:text-3xl font-black uppercase leading-[0.9] tracking-tight text-[#1e082b] m-0">
               Explorar por Categoría
             </h2>
           </div>
 
           <Link
             to="/catalogo"
-            className="text-xs font-extrabold uppercase tracking-wider text-[#8e22bb] hover:underline inline-flex items-center gap-1 no-underline"
+            className="text-xs font-extrabold uppercase tracking-wider text-[#8e22bb] hover:underline inline-flex items-center gap-1 no-underline whitespace-nowrap"
           >
             Ver todas las categorías
             <ArrowRightIcon className="size-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-          {EXPLORE_CATEGORIES.map((cat) => (
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-5">
+          {EXPLORE_CATEGORIES.map((cat, idx) => (
             <Link
               key={cat.slug}
               to={`/catalogo?categoria=${cat.slug}`}
-              className="group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-3.5 shadow-2xs no-underline transition-all duration-200 hover:-translate-y-1 hover:border-[#8e22bb]/50 hover:shadow-md"
+              className={`group flex flex-col justify-between overflow-hidden rounded-[28px] border border-zinc-200/90 bg-white p-3 sm:p-3.5 no-underline transition-colors duration-200 hover:border-[#8e22bb]/50 ${
+                idx === EXPLORE_CATEGORIES.length - 1 ? 'col-span-2 lg:col-span-1' : ''
+              }`}
             >
               <div>
-                <div className="aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3.5">
+                <div className="aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-100 bg-white p-3 mb-3">
                   <img
                     src={cat.image}
                     alt={cat.title}
@@ -1099,15 +1056,15 @@ function Home() {
                     className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] mb-1">
+                <h3 className="text-xs sm:text-sm font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] mb-1">
                   {cat.title}
                 </h3>
-                <p className="text-xs text-zinc-500 leading-relaxed mb-3">
+                <p className="text-[11px] sm:text-xs text-zinc-500 leading-relaxed line-clamp-2 mb-2.5">
                   {cat.description}
                 </p>
               </div>
 
-              <span className="inline-flex items-center justify-between pt-2.5 border-t border-zinc-100 text-xs font-bold text-[#8e22bb]">
+              <span className="inline-flex items-center justify-between pt-2 border-t border-zinc-100 text-xs font-bold text-[#8e22bb]">
                 <span>Ver productos</span>
                 <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </span>

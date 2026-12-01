@@ -51,7 +51,7 @@ function Login() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[75vh] max-w-5xl flex-col items-center justify-center px-4 py-14 sm:px-6">
+    <main className="mx-auto flex min-h-[75vh] max-w-5xl flex-col items-center justify-center px-4 py-14 pb-24 sm:px-6">
       <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 sm:p-10 shadow-sm text-center space-y-6">
         <div className="flex flex-col items-center gap-3">
           <div className="flex size-16 items-center justify-center rounded-2xl bg-zinc-950 p-2.5 shadow-md">

@@ -18,7 +18,7 @@ const WHATSAPP_URL =
 
 function About() {
   return (
-    <main className="w-full bg-[#fbfbfd] text-zinc-800">
+    <main className="w-full bg-[#fbfbfd] text-zinc-800 pb-24">
       {/* Encabezado Quiénes Somos */}
       <section className="border-b border-zinc-200/80 bg-white py-14 lg:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

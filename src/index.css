@@ -99,11 +99,12 @@
 }
 
 @layer base {
-  body, html {
+  html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
     background-color: #fbfbfd;
     color: var(--text);
   }
@@ -117,10 +118,12 @@
 
   #root {
     width: 100%;
+    max-width: 100%;
     margin: 0;
     padding: 0;
-    max-width: none;
     min-height: 100vh;
+    overflow-x: hidden;
+    overflow-x: clip;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -187,6 +190,15 @@
   .btn-primary:active, .btn-secondary:active {
     transform: scale(0.97);
   }
+}
+
+/* Utilidad para filas horizontales deslizables limpias en móvil */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Utilidades de transición semánticas */

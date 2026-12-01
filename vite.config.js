@@ -14,4 +14,29 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'firebase-firestore',
+              test: /node_modules[\\/]@firebase[\\/]firestore/,
+              priority: 25,
+            },
+            {
+              name: 'firebase-auth',
+              test: /node_modules[\\/](@firebase[\\/](auth|app|util|component|logger)|firebase)[\\/]/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
 })

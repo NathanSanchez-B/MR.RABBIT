@@ -20,27 +20,26 @@ function Footer() {
   }
 
   return (
-    <footer className="border-t border-zinc-200 bg-zinc-950 text-zinc-300">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
-          {/* Identidad de Marca */}
-          <div className="lg:col-span-4 space-y-4">
+    <footer className="bg-neutral-950 text-zinc-300 border-t border-white/10">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        {/* 3 columnas limpias apiladas en móvil */}
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
+          {/* Columna 1: Identidad de Marca (logo integrado sin recuadro) */}
+          <div className="space-y-4">
             <Link
               to="/"
-              className="inline-flex items-center gap-3 text-white no-underline"
+              className="inline-flex items-center gap-2.5 text-white no-underline"
             >
-              <div className="flex size-11 items-center justify-center rounded-xl bg-primary/20 border border-primary/40 p-1.5">
-                <img
-                  src={logo}
-                  alt="MR. RABBIT Logo"
-                  className="h-full w-auto object-contain"
-                />
-              </div>
+              <img
+                src={logo}
+                alt="MR. RABBIT Logo"
+                className="h-10 w-auto shrink-0 object-contain"
+              />
               <div>
-                <span className="block text-lg font-extrabold tracking-tight text-white leading-none">
+                <span className="block text-base font-black tracking-tight text-white leading-none">
                   MR. RABBIT
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-purple-300">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#c084fc]">
                   Nutrición Especializada
                 </span>
               </div>
@@ -48,156 +47,160 @@ function Footer() {
 
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-sm m-0">
               Alimentación formulada con botánicos naturales (caléndula, rosa de castilla y
-              manzanilla), henos selectos y paquetes con envío gratis para conejos y cuyos.
+              manzanilla), henos selectos y paquetes configurables con envío gratis para conejos y
+              cuyos.
             </p>
 
             <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <MapPinIcon className="size-4 text-purple-400 shrink-0" />
+              <MapPinIcon className="size-4 text-[#c084fc] shrink-0" />
               <span>Chihuahua, Chih. · Envíos a todo México</span>
             </div>
           </div>
 
-          {/* Navegación Principal y Catálogo */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
-              Tienda y Categorías
-            </h4>
-            <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
-              <li>
-                <Link to="/" className="text-zinc-400 hover:text-white no-underline transition-colors">
-                  Inicio
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/quienes-somos"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Quiénes somos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/catalogo?categoria=alimento-conejos"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Alimento para conejos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/catalogo?categoria=alimento-roedores"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Alimento para roedores
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/catalogo?categoria=snacks"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Snacks y frutas
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/catalogo?categoria=paquetes"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Paquetes con Envío Gratis
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/catalogo?categoria=accesorios"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Accesorios
-                </Link>
-              </li>
-            </ul>
+          {/* Columna 2: Tienda, Categorías y Guías */}
+          <div className="grid grid-cols-2 gap-6 sm:gap-8">
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
+                Catálogo
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+                <li>
+                  <Link
+                    to="/catalogo?categoria=alimento-conejos"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Alimento conejos
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/catalogo?categoria=alimento-roedores"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Alimento roedores
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/catalogo?categoria=snacks"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Snacks y frutas
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/catalogo?categoria=paquetes"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Paquetes Envío Gratis
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/catalogo?categoria=accesorios"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Accesorios
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
+                Explorar
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+                <li>
+                  <Link
+                    to="/"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Inicio
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/quienes-somos"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Quiénes somos
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/cuidados?especie=conejos"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Cuidado de Conejos
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/cuidados?especie=cuyos"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Cuidado de Cuyos
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          {/* Guías de Cuidados y Contacto */}
-          <div className="lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
-              Guías de Cuidado
-            </h4>
-            <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
-              <li>
-                <Link
-                  to="/cuidados?especie=conejos"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Cuidado de Conejos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/cuidados?especie=cuyos"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Cuidado de Cuyos
-                </Link>
-              </li>
-            </ul>
+          {/* Columna 3: Contacto Directo y Compromiso Ético */}
+          <div className="space-y-4">
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
+                Contacto y Redes
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
+                <li>
+                  <a
+                    href={WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 no-underline font-semibold"
+                  >
+                    <MessageCircleIcon className="size-4 shrink-0" />
+                    WhatsApp (+52 614 232 8935)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.instagram.com/mr.rabbit.mx?igsh=NDh0czM1cGZvMzR5"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Instagram @mr.rabbit.mx
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.facebook.com/MR.RABBITCUU/?locale=es_LA"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-zinc-400 hover:text-white no-underline transition-colors"
+                  >
+                    Facebook MR. RABBIT CUU
+                  </a>
+                </li>
+              </ul>
+            </div>
 
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white pt-3 m-0">
-              Contacto Directo
-            </h4>
-            <ul className="space-y-2 text-xs sm:text-sm list-none p-0 m-0">
-              <li>
-                <a
-                  href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 no-underline font-semibold"
-                >
-                  <MessageCircleIcon className="size-3.5" />
-                  WhatsApp (+52 614 232 8935)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.instagram.com/mr.rabbit.mx?igsh=NDh0czM1cGZvMzR5"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Instagram @mr.rabbit.mx
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.facebook.com/MR.RABBITCUU/?locale=es_LA"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-zinc-400 hover:text-white no-underline transition-colors"
-                >
-                  Facebook MR. RABBIT CUU
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Compromiso Ético */}
-          <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white m-0">
-              Compromiso MR. RABBIT
-            </h4>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2.5 text-xs text-zinc-300">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2 text-xs text-zinc-400">
               <div className="flex items-center gap-2 font-bold text-white">
-                <HeartHandshakeIcon className="size-4 text-purple-400 shrink-0" />
+                <HeartHandshakeIcon className="size-4 text-[#c084fc] shrink-0" />
                 <span>Bienestar y Ética Animal</span>
               </div>
-              <p className="m-0 leading-relaxed text-zinc-400">
-                Queda estrictamente prohibida la venta o comercialización de animales vivos en esta
-                plataforma.
+              <p className="m-0 leading-relaxed">
+                No comercializamos animales vivos. Todos nuestros pagos están protegidos con
+                MercadoPago.
               </p>
-              <div className="pt-2 border-t border-white/10 flex items-center gap-2 text-zinc-400">
+              <div className="pt-1.5 border-t border-white/10 flex items-center gap-2 text-zinc-300">
                 <ShieldCheckIcon className="size-4 text-emerald-400 shrink-0" />
-                <span>Pagos protegidos con MercadoPago</span>
+                <span>Compra protegida · MercadoPago</span>
               </div>
             </div>
           </div>

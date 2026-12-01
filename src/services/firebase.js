@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 
 // Configuración de Firebase utilizando variables de entorno de Vite (.env.local)
 const firebaseConfig = {
@@ -16,10 +15,9 @@ const firebaseConfig = {
 // Inicializar la aplicación de Firebase
 const app = initializeApp(firebaseConfig);
 
-// Inicializar y exportar servicios de Firebase Auth, Firestore y Storage
+// Inicializar y exportar servicios de Firebase Auth y Firestore
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
 // Proveedor de Google Auth
 export const googleProvider = new GoogleAuthProvider();

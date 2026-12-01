@@ -65,7 +65,7 @@ function CheckoutResult() {
   }, [orderId, user]);
 
   return (
-    <main className="mx-auto flex min-h-[75vh] max-w-2xl flex-col items-center justify-center px-4 py-14 sm:px-6">
+    <main className="mx-auto flex min-h-[75vh] max-w-2xl flex-col items-center justify-center px-4 py-14 pb-24 sm:px-6">
       <div className="w-full rounded-3xl border border-zinc-200 bg-white p-7 sm:p-10 shadow-sm space-y-6">
         {status === 'exito' && (
           <>

@@ -154,7 +154,7 @@ function CareGuide() {
   };
 
   return (
-    <main className="w-full bg-[#fbfbfd] text-zinc-800 pb-20">
+    <main className="w-full bg-[#fbfbfd] text-zinc-800 pb-24">
       {/* Encabezado y selector de especie (?especie=conejos|cuyos) */}
       <section className="border-b border-zinc-200/80 bg-white py-12 lg:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

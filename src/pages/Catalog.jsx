@@ -8,7 +8,8 @@ import {
   TagIcon,
   TruckIcon,
   PackageIcon,
-  ShoppingBagIcon
+  ShoppingBagIcon,
+  CheckCircle2Icon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCart } from '../hooks/useCart';
@@ -16,273 +17,22 @@ import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import conejinaClasicaImg from '../assets/conejina-clasica.jpg';
-import conejinaEspecialImg from '../assets/conejina-especial.jpg';
-import conejinaPremiumImg from '../assets/conejina-premium.jpg';
-import henoAvenaImg from '../assets/heno-avena.jpg';
-import tuboParaRoerImg from '../assets/tubo-para-roer.jpg';
-import mixBotanicoImg from '../assets/mix-botanico.jpg';
-import mixFloresPremiumImg from '../assets/mix-flores-premium.jpg';
-import snackTartaPremiumImg from '../assets/snack-tarta-premium.jpg';
-import pelletsAlfalfaImg from '../assets/pellets-alfalfa.jpg';
-import arnesConejoImg from '../assets/arnes-conejo.jpg';
-import sustratoNakaiImg from '../assets/sustrato-nakai.jpg';
-import heneraColganteImg from '../assets/henera-colgante.jpg';
-import './Catalog.css';
-
-// Mock de productos de respaldo únicamente para desarrollo local (import.meta.env.DEV)
-// Exclusivamente fotografías reales de empaques de productos MR. RABBIT (sin fotos de mascotas como producto).
-const MOCK_PRODUCTS = [
-  {
-    productId: 'prod_1',
-    name: 'Conejina Clásica Etiqueta Verde 1 kg',
-    description:
-      'Fórmula con mayor aporte de proteína y nutrientes esenciales, ideal para gazapos en crecimiento, hembras gestantes y etapa de lactancia.',
-    price: 185.0,
-    stock: 22,
-    petType: 'conejos',
-    category: 'alimentacion',
-    imageUrl: conejinaClasicaImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_2',
-    name: 'Conejina Especial Pellet Delgado 1 kg',
-    description:
-      'Pellet delgado con proteína moderada formulado para mantenimiento diario, desgaste dental uniforme y peso estable en conejos adultos.',
-    price: 210.0,
-    stock: 20,
-    petType: 'conejos',
-    category: 'alimentacion',
-    imageUrl: conejinaEspecialImg,
-    isNew: true,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_3',
-    name: 'Conejina Premium con Botánicos 1 kg',
-    description:
-      'Fórmula funcional enriquecida con caléndula, rosa de castilla, manzanilla y antioxidantes naturales para bienestar digestivo e inmunológico.',
-    price: 250.0,
-    stock: 15,
-    petType: 'conejos',
-    category: 'alimentacion',
-    imageUrl: conejinaPremiumImg,
-    isNew: true,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_4',
-    name: 'Heno de Avena Selecto MR. RABBIT 1 kg',
-    description:
-      'Caja de heno de avena 100% natural de corte fresco, alto en fibra larga indispensable para el desgaste dental y la salud digestiva de conejos y cuyos.',
-    price: 165.0,
-    stock: 25,
-    petType: 'conejos',
-    category: 'heno',
-    imageUrl: henoAvenaImg,
-    isNew: true,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_5',
-    name: 'Tubo para Roer con Mix de Hierbas y Rosas',
-    description:
-      'Juguete y snack comestible recubierto con mezcla floral natural para el desgaste dental y enriquecimiento ambiental de conejos y cuyos.',
-    price: 115.0,
-    stock: 14,
-    petType: 'conejos',
-    category: 'snacks',
-    imageUrl: tuboParaRoerImg,
-    isNew: false,
-    isPromo: true,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_6',
-    name: 'Mix Botánico Ortiga, Menta y Diente de León 70 g',
-    description:
-      'Mezcla de finas hierbas seleccionadas para complementar la alimentación diaria y el bienestar integral de cuyos y conejos.',
-    price: 135.0,
-    stock: 18,
-    petType: 'cuyos',
-    category: 'alimentacion',
-    imageUrl: mixBotanicoImg,
-    isNew: true,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_7',
-    name: 'Paquete Especial MR. RABBIT (Envío Gratis)',
-    description:
-      'Incluye Conejina Especial de pellet delgado + complemento de 1 kg a elegir + snack botánico a elegir con envío gratis incluido.',
-    price: 500.0,
-    stock: 12,
-    petType: 'conejos',
-    category: 'paquetes',
-    imageUrl: conejinaEspecialImg,
-    isNew: false,
-    isPromo: true,
-    freeShipping: true,
-    isBundle: true,
-    bundleOptions: [
-      {
-        label: 'Complemento 1 kg',
-        choices: ['Heno de avena 1 kg', 'Conejina Clásica 1 kg', 'Pellets de alfalfa']
-      },
-      {
-        label: 'Snack Natural',
-        choices: [
-          'Tubo para roer con hierbas',
-          'Mix de Flores Premium 70 g',
-          'Manzana deshidratada 60 g'
-        ]
-      }
-    ],
-    isActive: true
-  },
-  {
-    productId: 'prod_8',
-    name: 'Arnés Ergonómico de Paseo con Correa',
-    description:
-      'Arnés suave de tela transpirable con estampado botánico, ajuste cómodo y correa incluida para paseos seguros.',
-    price: 220.0,
-    stock: 8,
-    petType: 'conejos',
-    category: 'accesorios',
-    imageUrl: arnesConejoImg,
-    isNew: false,
-    isPromo: true,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_9',
-    name: 'Mix de Flores Premium MR. RABBIT 70 g',
-    description:
-      'Sinergia de caléndula, manzanilla y pétalos de rosa seleccionados para el bienestar digestivo de conejos, cuyos y hámsteres.',
-    price: 140.0,
-    stock: 16,
-    petType: 'conejos',
-    category: 'snacks',
-    imageUrl: mixFloresPremiumImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_10',
-    name: 'Snack Tarta Premium de Finas Hierbas y Rosas',
-    description:
-      'Tarta artesanal prensada con hierbas aromáticas y pétalos de rosa de castilla para conejos y cuyos.',
-    price: 95.0,
-    stock: 20,
-    petType: 'conejos',
-    category: 'snacks',
-    imageUrl: snackTartaPremiumImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_11',
-    name: 'Pellets de Alfalfa MR. RABBIT 120 g',
-    description:
-      'Snack nutritivo de alfalfa 100% natural en frasco resellable para conejos y cuyos.',
-    price: 110.0,
-    stock: 19,
-    petType: 'cuyos',
-    category: 'alimentacion',
-    imageUrl: pelletsAlfalfaImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_12',
-    name: 'Sustrato Absorbente Biodegradable NAKAI 3 kg',
-    description:
-      'Pellets biodegradables súper absorbentes libres de químicos que eliminan olores de forma natural.',
-    price: 195.0,
-    stock: 15,
-    petType: 'conejos',
-    category: 'accesorios',
-    imageUrl: sustratoNakaiImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  },
-  {
-    productId: 'prod_13',
-    name: 'Henera Colgante Dispensadora de 3 Ventanas',
-    description:
-      'Bolsa dispensadora de heno con ganchos metálicos que mantiene el alimento limpio y reduce el desperdicio.',
-    price: 175.0,
-    stock: 10,
-    petType: 'conejos',
-    category: 'accesorios',
-    imageUrl: heneraColganteImg,
-    isNew: false,
-    isPromo: false,
-    freeShipping: false,
-    isBundle: false,
-    isActive: true
-  }
-];
+import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 
 const CATEGORY_TABS = [
   { id: 'todos', label: 'Todos' },
-  { id: 'alimento-conejos', label: 'Alimento para conejos' },
-  { id: 'alimento-roedores', label: 'Alimento para roedores' },
+  { id: 'alimento-conejos', label: 'Alimento conejos' },
+  { id: 'alimento-roedores', label: 'Roedores' },
   { id: 'snacks', label: 'Snacks y frutas' },
   { id: 'paquetes', label: 'Paquetes' },
   { id: 'accesorios', label: 'Accesorios' }
 ];
 
-const getCategoryLabel = (cat) => {
-  const mapping = {
-    alimentacion: 'Alimentación',
-    'alimento completo': 'Alimentación',
-    'alimento-conejos': 'Alimento para conejos',
-    'alimento-roedores': 'Alimento para roedores',
-    heno: 'Henos Selectos',
-    henos: 'Henos Selectos',
-    snacks: 'Snacks y frutas',
-    snacks_accesorios: 'Snacks y frutas',
-    higiene: 'Higiene y Salud',
-    accesorios: 'Accesorios',
-    paquetes: 'Paquetes',
-    packs_especiales: 'Paquetes'
-  };
-  return mapping[cat] || cat;
-};
+const PET_FILTERS = [
+  { id: 'todos', label: 'Todas las especies' },
+  { id: 'conejos', label: 'Conejos' },
+  { id: 'cuyos', label: 'Cuyos (Cobayas)' }
+];
 
 function matchesCatalogCategory(product, selectedCat) {
   if (!selectedCat || selectedCat === 'todos') return true;
@@ -290,6 +40,7 @@ function matchesCatalogCategory(product, selectedCat) {
   const pet = (product.petType || '').toLowerCase();
   const isFoodOrHay =
     cat === 'alimentacion' ||
+    cat === 'alimentación' ||
     cat === 'alimento completo' ||
     cat === 'heno' ||
     cat === 'henos';
@@ -298,7 +49,10 @@ function matchesCatalogCategory(product, selectedCat) {
     case 'alimento-conejos':
       return (isFoodOrHay && pet === 'conejos') || cat === 'alimento-conejos';
     case 'alimento-roedores':
-      return (isFoodOrHay && (pet === 'cobayas' || pet === 'cuyos' || pet === 'hamsteres')) || cat === 'alimento-roedores';
+      return (
+        (isFoodOrHay && (pet === 'cobayas' || pet === 'cuyos' || pet === 'hamsteres')) ||
+        cat === 'alimento-roedores'
+      );
     case 'alimentacion':
       return isFoodOrHay;
     case 'heno':
@@ -322,7 +76,7 @@ function matchesCatalogCategory(product, selectedCat) {
 
 function Catalog() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { addToCart } = useCart();
+  const { addToCart, recentlyAddedMap } = useCart();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -433,19 +187,84 @@ function Catalog() {
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-24 sm:px-6 lg:px-8">
       {/* Encabezado */}
-      <div className="mb-8">
-        <span className="text-xs font-bold uppercase tracking-widest text-primary block mb-1.5">
+      <div className="mb-5 sm:mb-7">
+        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] block mb-1">
           Tienda MR. RABBIT
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-950 tracking-tight m-0">
+        <h1 className="text-2xl sm:text-4xl font-black uppercase leading-[0.95] tracking-tight text-[#1e082b] m-0">
           Catálogo de Productos
         </h1>
       </div>
 
-      {/* Pestañas superiores sincronizadas con ?categoria= */}
-      <div className="flex flex-wrap items-center gap-2 pb-6 mb-8 border-b border-zinc-200">
+      {/* Controles móviles (< lg): buscador + fila horizontal deslizable de cápsulas */}
+      <div className="lg:hidden space-y-3 mb-5">
+        <div className="relative">
+          <SearchIcon className="size-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            type="search"
+            placeholder="Buscar Conejina, heno, snack..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 h-11 rounded-full bg-white border-zinc-200"
+          />
+        </div>
+
+        {/* Cápsulas de categorías deslizables */}
+        <div
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4"
+          role="tablist"
+          aria-label="Categorías de productos"
+        >
+          {CATEGORY_TABS.map((tab) => {
+            const isActive = selectedCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleCategoryFilterChange(tab.id)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition-colors ${
+                  isActive
+                    ? 'bg-[#8e22bb] text-white'
+                    : 'border border-zinc-200 bg-white text-zinc-700 hover:border-[#8e22bb]/50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Cápsulas de especie deslizables */}
+        <div
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4"
+          aria-label="Filtrar por especie"
+        >
+          {PET_FILTERS.map((pet) => {
+            const isActive = selectedPet === pet.id;
+            return (
+              <button
+                key={pet.id}
+                type="button"
+                onClick={() => handlePetFilterChange(pet.id)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-purple-100 text-[#8e22bb] border border-[#8e22bb]/30'
+                    : 'bg-zinc-100 text-zinc-600 border border-transparent'
+                }`}
+              >
+                {pet.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Pestañas superiores Desktop (>= lg) */}
+      <div className="hidden lg:flex flex-wrap items-center gap-2 pb-6 mb-8 border-b border-zinc-200">
         {CATEGORY_TABS.map((tab) => {
           const isActive = selectedCategory === tab.id;
           return (
@@ -455,7 +274,9 @@ function Catalog() {
               variant={isActive ? 'default' : 'outline'}
               size="sm"
               onClick={() => handleCategoryFilterChange(tab.id)}
-              className="rounded-xl font-semibold"
+              className={`rounded-full font-bold px-4 ${
+                isActive ? 'bg-[#8e22bb] hover:bg-[#771b9e] text-white' : 'bg-white'
+              }`}
             >
               {tab.label}
             </Button>
@@ -464,9 +285,9 @@ function Catalog() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Barra lateral de filtros */}
-        <aside className="lg:col-span-3 space-y-6">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-5">
+        {/* Barra lateral de filtros (solo Desktop >= lg) */}
+        <aside className="hidden lg:block lg:col-span-3 space-y-6">
+          <div className="rounded-[24px] border border-zinc-200 bg-white p-5 space-y-5">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">
                 Buscar producto
@@ -478,7 +299,7 @@ function Catalog() {
                   placeholder="Conejina, heno, snack..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 rounded-xl"
                 />
               </div>
             </div>
@@ -488,18 +309,14 @@ function Catalog() {
                 Especie
               </h3>
               <div className="grid gap-1.5">
-                {[
-                  { id: 'todos', label: 'Todas las especies' },
-                  { id: 'conejos', label: 'Conejos' },
-                  { id: 'cuyos', label: 'Cuyos (Cobayas)' }
-                ].map((pet) => (
+                {PET_FILTERS.map((pet) => (
                   <button
                     key={pet.id}
                     type="button"
                     onClick={() => handlePetFilterChange(pet.id)}
                     className={`w-full text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       selectedPet === pet.id
-                        ? 'bg-purple-50 text-primary'
+                        ? 'bg-purple-50 text-[#8e22bb]'
                         : 'text-zinc-700 hover:bg-zinc-100'
                     }`}
                   >
@@ -512,22 +329,32 @@ function Catalog() {
         </aside>
 
         {/* Rejilla de Productos */}
-        <section className="lg:col-span-9">
+        <section className="lg:col-span-9 min-w-0">
           {loading ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center text-zinc-500">
-              Cargando productos...
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div
+                  key={n}
+                  className="h-72 sm:h-88 rounded-[22px] sm:rounded-[28px] border border-zinc-200 bg-zinc-50 p-3 animate-pulse"
+                />
+              ))}
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 m-0">
-                  {filteredProducts.length} {filteredProducts.length === 1 ? 'producto' : 'productos'}
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-zinc-500 m-0">
+                  {filteredProducts.length}{' '}
+                  {filteredProducts.length === 1 ? 'producto' : 'productos'}
                 </p>
-                {(selectedCategory !== 'todos' || selectedPet !== 'todos' || searchQuery || onlyPromos) && (
+                {(selectedCategory !== 'todos' ||
+                  selectedPet !== 'todos' ||
+                  searchQuery ||
+                  onlyPromos) && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
+                    className="text-[#8e22bb] hover:bg-purple-50"
                     onClick={() => {
                       setSelectedCategory('todos');
                       setSelectedPet('todos');
@@ -541,8 +368,8 @@ function Catalog() {
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center">
-                  <p className="text-base font-semibold text-zinc-800 mb-2">
+                <div className="rounded-[24px] border border-zinc-200 bg-white p-10 text-center">
+                  <p className="text-base font-bold text-[#1e082b] mb-2">
                     No hay artículos que coincidan con la selección.
                   </p>
                   <p className="text-xs text-zinc-500 mb-4">
@@ -552,113 +379,148 @@ function Catalog() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleCategoryFilterChange('todos')}
+                    className="rounded-full"
+                    onClick={() => {
+                      setSelectedCategory('todos');
+                      setSelectedPet('todos');
+                      setSearchQuery('');
+                      setSearchParams({});
+                    }}
                   >
                     Ver todos los productos
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filteredProducts.map((product) => (
-                    <article
-                      key={product.productId}
-                      className="group flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-4 transition-all hover:border-purple-300 hover:shadow-md"
-                    >
-                      <div>
-                        <Link
-                          to={`/producto/${product.productId}`}
-                          className="relative block aspect-square w-full overflow-hidden rounded-xl border border-zinc-100 bg-white p-3 mb-3.5 no-underline"
-                        >
-                          <img
-                            src={resolveProductImage(product)}
-                            alt={product.name}
-                            loading="lazy"
-                            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                          />
-                          {/* Badges comerciales: Novedad, Promoción, Envío Gratis, Paquete */}
-                          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                            {product.isNew && (
-                              <Badge className="bg-primary text-white text-[10px] font-bold gap-1">
-                                <SparklesIcon className="size-2.5" />
-                                Novedad
-                              </Badge>
-                            )}
-                            {product.isPromo && (
-                              <Badge className="bg-amber-500 text-zinc-950 text-[10px] font-bold gap-1">
-                                <TagIcon className="size-2.5" />
-                                Promoción
-                              </Badge>
-                            )}
-                            {product.freeShipping && (
-                              <Badge className="bg-emerald-600 text-white text-[10px] font-bold gap-1">
-                                <TruckIcon className="size-2.5" />
-                                Envío Gratis
-                              </Badge>
-                            )}
-                            {product.isBundle && (
-                              <Badge
-                                variant="secondary"
-                                className="bg-zinc-900/90 text-white text-[10px] font-bold gap-1"
-                              >
-                                <PackageIcon className="size-2.5" />
-                                Paquete
-                              </Badge>
-                            )}
-                          </div>
-                        </Link>
-
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                          <span>{getCategoryLabel(product.category)}</span>
-                          <span className="capitalize">{product.petType}</span>
-                        </div>
-
-                        <h4 className="text-base font-bold text-zinc-900 leading-snug mb-1.5">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                  {filteredProducts.map((product) => {
+                    const isJustAdded = Boolean(recentlyAddedMap?.[product.productId]);
+                    return (
+                      <article
+                        key={product.productId}
+                        className="group flex flex-col justify-between rounded-[22px] sm:rounded-[28px] border border-zinc-200/90 bg-white p-2.5 sm:p-4 transition-colors hover:border-[#8e22bb]/50"
+                      >
+                        <div>
                           <Link
                             to={`/producto/${product.productId}`}
-                            className="text-zinc-900 hover:text-primary no-underline"
+                            className="relative block aspect-square w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border border-zinc-100 bg-white p-3 mb-2.5 sm:mb-3.5 no-underline"
                           >
-                            {product.name}
+                            <img
+                              src={resolveProductImage(product)}
+                              alt={product.name}
+                              loading="lazy"
+                              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                            {/* Badges comerciales */}
+                            <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                              {product.isNew && (
+                                <Badge className="rounded-full bg-[#8e22bb] text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 gap-1">
+                                  <SparklesIcon className="size-2.5 hidden sm:inline" />
+                                  Nuevo
+                                </Badge>
+                              )}
+                              {product.isPromo && (
+                                <Badge className="rounded-full bg-amber-500 text-zinc-950 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 gap-1">
+                                  <TagIcon className="size-2.5 hidden sm:inline" />
+                                  Promo
+                                </Badge>
+                              )}
+                              {product.freeShipping && (
+                                <Badge className="rounded-full bg-[#10b981] text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 gap-1">
+                                  <TruckIcon className="size-2.5 hidden sm:inline" />
+                                  Envío Gratis
+                                </Badge>
+                              )}
+                              {product.isBundle && (
+                                <Badge
+                                  variant="secondary"
+                                  className="rounded-full bg-zinc-900 text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 gap-1"
+                                >
+                                  <PackageIcon className="size-2.5 hidden sm:inline" />
+                                  Paquete
+                                </Badge>
+                              )}
+                            </div>
                           </Link>
-                        </h4>
 
-                        <p className="text-xs text-zinc-500 line-clamp-2 mb-4">
-                          {product.description}
-                        </p>
-                      </div>
+                          <div className="flex items-center justify-between gap-1 text-[10px] font-black uppercase tracking-wider text-zinc-400 mb-1">
+                            <span className="text-[#8e22bb] truncate">
+                              {formatCategoryLabel(product.category)}
+                            </span>
+                            <span className="capitalize shrink-0 hidden sm:inline">
+                              {product.petType}
+                            </span>
+                          </div>
 
-                      <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2">
-                        <span className="text-base font-extrabold text-zinc-950">
-                          ${Number(product.price || 0).toFixed(2)}{' '}
-                          <span className="text-xs font-normal text-zinc-500">MXN</span>
-                        </span>
-
-                        {product.stock > 0 ? (
-                          product.isBundle ? (
-                            <Button asChild size="sm" className="rounded-xl gap-1.5">
-                              <Link to={`/producto/${product.productId}`} className="no-underline">
-                                <PackageIcon className="size-3.5" />
-                                Configurar
-                              </Link>
-                            </Button>
-                          ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => handleQuickAdd(product)}
-                              className="rounded-xl gap-1.5"
+                          <h4 className="text-xs sm:text-sm font-extrabold text-[#1e082b] leading-snug line-clamp-2 min-h-[2.5rem] mb-1.5">
+                            <Link
+                              to={`/producto/${product.productId}`}
+                              className="text-[#1e082b] hover:text-[#8e22bb] no-underline"
                             >
-                              <ShoppingBagIcon className="size-3.5" />
-                              Añadir
-                            </Button>
-                          )
-                        ) : (
-                          <Badge variant="outline" className="text-zinc-400">
-                            Agotado
-                          </Badge>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                              {product.name}
+                            </Link>
+                          </h4>
+
+                          <p className="hidden sm:line-clamp-2 text-xs text-zinc-500 mb-3">
+                            {product.description}
+                          </p>
+                        </div>
+
+                        <div className="pt-2.5 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="leading-none">
+                            <span className="text-sm sm:text-base font-black text-[#1e082b]">
+                              ${Number(product.price || 0).toFixed(2)}
+                            </span>{' '}
+                            <span className="text-[10px] font-semibold text-zinc-500">MXN</span>
+                          </div>
+
+                          {product.stock > 0 ? (
+                            product.isBundle ? (
+                              <Button
+                                asChild
+                                size="sm"
+                                className="h-auto rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold text-xs px-3 py-1.5 w-full sm:w-auto gap-1"
+                              >
+                                <Link
+                                  to={`/producto/${product.productId}`}
+                                  className="no-underline"
+                                >
+                                  <PackageIcon className="size-3.5 shrink-0" />
+                                  Configurar
+                                </Link>
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleQuickAdd(product)}
+                                className={`h-auto rounded-full font-bold text-xs px-3 py-1.5 w-full sm:w-auto gap-1 ${
+                                  isJustAdded
+                                    ? 'bg-[#10b981] hover:bg-[#10b981] text-white'
+                                    : 'bg-[#8e22bb] hover:bg-[#771b9e] text-white'
+                                }`}
+                              >
+                                {isJustAdded ? (
+                                  <>
+                                    <CheckCircle2Icon className="size-3.5 shrink-0" />
+                                    ¡Listo!
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShoppingBagIcon className="size-3.5 shrink-0" />
+                                    Agregar
+                                  </>
+                                )}
+                              </Button>
+                            )
+                          ) : (
+                            <Badge variant="outline" className="rounded-full text-zinc-400 w-fit">
+                              Agotado
+                            </Badge>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </>

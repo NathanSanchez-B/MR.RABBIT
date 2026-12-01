@@ -30,7 +30,8 @@ import {
   ImageIcon,
   CheckCircle2Icon,
   SearchIcon,
-  BoxesIcon
+  BoxesIcon,
+  ShieldAlertIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,7 +72,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { MOCK_PRODUCTS } from './Catalog';
+import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 
 // Galería adicional de activos listos en src/assets/ para reutilizar en un clic
 import snackManzanaImg from '../assets/snack-manzana.jpg';
@@ -94,10 +95,11 @@ import piedraSalHimalayaImg from '../assets/piedra-sal-himalaya.jpg';
 import cepilloMascotasImg from '../assets/cepillo-mascotas.jpg';
 import guanteCepilloImg from '../assets/guante-cepillo.jpg';
 import cortaunasConejoImg from '../assets/cortaunas-conejo.jpg';
-import './AdminInventory.css';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
 const LOGS_STORAGE_KEY = 'mr_rabbit_inventory_logs_v1';
+const ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
+const ALLOWED_IMAGE_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 
 const EXTRA_GALLERY_IMAGES = [
   { label: 'Snack Manzana 60 g', url: snackManzanaImg },
@@ -209,8 +211,9 @@ function AdminInventory() {
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState(() => loadSavedLogs());
   const [isSyncingCatalog, setIsSyncingCatalog] = useState(false);
+  const [inventorySearch, setInventorySearch] = useState('');
 
-  // Inputs rápidos por fila para sumar/restar unidades personalizadas
+  // Inputs rápidos por producto para sumar/restar unidades personalizadas
   const [quickStockInputs, setQuickStockInputs] = useState({});
 
   // Estado del modal y selector de modo: 'restock' | 'create'
@@ -287,6 +290,18 @@ function AdminInventory() {
 
     return () => unsubscribe();
   }, [user]);
+
+  // Filtro local rápido del listado de inventario
+  const visibleProducts = useMemo(() => {
+    const q = inventorySearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.category || '').toLowerCase().includes(q) ||
+        String(p.petType || '').toLowerCase().includes(q)
+    );
+  }, [products, inventorySearch]);
 
   // Productos del catálogo inicial (MOCK_PRODUCTS) que aún no están en Firestore
   const missingInitialProducts = useMemo(() => {
@@ -416,6 +431,23 @@ function AdminInventory() {
     setRestockPrice(String(product.price ?? ''));
   };
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setImageFile(null);
+      return;
+    }
+    const validType =
+      ALLOWED_IMAGE_MIME.includes(file.type) || ALLOWED_IMAGE_EXT.test(file.name);
+    if (!validType) {
+      toast.warning('Formato no soportado. Usa imágenes .png, .jpg, .jpeg o .webp.');
+      e.target.value = '';
+      return;
+    }
+    setImageFile(file);
+    setSelectedExistingImageUrl('');
+  };
+
   const handleAddBundleGroup = () => {
     setBundleGroups((prev) => [...prev, { label: '', choicesText: '' }]);
   };
@@ -461,14 +493,18 @@ function AdminInventory() {
         });
       }
 
+      const syncedUnits = missingInitialProducts.reduce(
+        (acc, p) => acc + (Number(p.stock) || 0),
+        0
+      );
       appendLog(
         createInventoryLog({
           productId: 'sync_catalog',
           productName: `Catálogo inicial (${missingInitialProducts.length} productos)`,
           type: 'entrada',
-          quantity: missingInitialProducts.reduce((acc, p) => acc + (Number(p.stock) || 0), 0),
+          quantity: syncedUnits,
           previousStock: 0,
-          newStock: missingInitialProducts.reduce((acc, p) => acc + (Number(p.stock) || 0), 0),
+          newStock: syncedUnits,
           userId: user.uid,
           note: 'Sincronización inicial a Firestore'
         })
@@ -488,18 +524,29 @@ function AdminInventory() {
   // Protección de ruta
   if (!user || user.role !== 'admin') {
     return (
-      <main className="admin-denied-container">
-        <span className="denied-icon">🔒</span>
-        <h2>Acceso Denegado</h2>
-        <p>Esta sección está reservada exclusivamente para usuarios administradores.</p>
+      <main className="min-h-[65vh] bg-zinc-50 flex items-center justify-center px-4 py-16">
+        <div className="w-full max-w-md rounded-[24px] border border-zinc-200 bg-white p-8 text-center space-y-3">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+            <ShieldAlertIcon className="size-7" />
+          </div>
+          <h2 className="text-xl font-black text-[#1e082b] m-0">Acceso Denegado</h2>
+          <p className="text-sm text-zinc-600 m-0">
+            Esta sección está reservada exclusivamente para usuarios administradores.
+          </p>
+        </div>
       </main>
     );
   }
 
   if (loading) {
     return (
-      <main className="admin-loading-container">
-        <p>Conectando con el servidor...</p>
+      <main className="min-h-[65vh] bg-zinc-50 flex items-center justify-center px-4 py-16">
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-8 rounded-full border-2 border-[#8e22bb]/20 border-t-[#8e22bb] animate-spin" />
+          <p className="text-sm font-medium text-zinc-600 m-0">
+            Cargando inventario desde Firestore...
+          </p>
+        </div>
       </main>
     );
   }
@@ -582,7 +629,9 @@ function AdminInventory() {
     const categoryVal = newCategory;
     const isEditing = Boolean(editingProduct);
 
-    const hasImageSource = Boolean(imageFile || selectedExistingImageUrl || editingProduct?.imageUrl);
+    const hasImageSource = Boolean(
+      imageFile || selectedExistingImageUrl || editingProduct?.imageUrl
+    );
 
     if (
       !nameVal ||
@@ -815,41 +864,57 @@ function AdminInventory() {
     }
   };
 
-  return (
-    <main className="admin-container">
-      <div className="admin-header">
-        <div>
-          <span className="block text-xs font-bold uppercase tracking-widest text-primary mb-2">
-            Panel de Administración
-          </span>
-          <h1>Inventario</h1>
-        </div>
+  const activeCount = products.filter((p) => p.isActive !== false).length;
+  const lowStockCount = products.filter((p) => Number(p.stock || 0) < 5).length;
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {missingInitialProducts.length > 0 && (
+  return (
+    <main className="min-h-screen w-full bg-zinc-50 text-zinc-900 pb-20">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 space-y-6">
+        {/* Encabezado unificado */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="block text-[11px] font-black uppercase tracking-[0.14em] text-[#8e22bb] mb-1">
+              Panel de Administración
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#1e082b] m-0">
+              Inventario
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-600 mt-1 m-0">
+              {products.length} productos · {activeCount} activos ·{' '}
+              <span className={lowStockCount > 0 ? 'font-bold text-rose-600' : ''}>
+                {lowStockCount} con stock bajo
+              </span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {missingInitialProducts.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSyncingCatalog}
+                onClick={handleSyncInitialCatalog}
+                className="min-h-[42px] rounded-full gap-2 border-purple-300 bg-white text-[#8e22bb] hover:bg-purple-50 font-bold text-xs sm:text-sm"
+              >
+                <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
+                {isSyncingCatalog
+                  ? 'Sincronizando...'
+                  : `Sincronizar catálogo (${missingInitialProducts.length})`}
+              </Button>
+            )}
+
             <Button
               type="button"
-              variant="outline"
-              disabled={isSyncingCatalog}
-              onClick={handleSyncInitialCatalog}
-              className="gap-2 border-purple-300 bg-purple-50/70 text-[#8e22bb] hover:bg-purple-100 font-bold"
+              className="min-h-[42px] rounded-full gap-2 bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold px-5 text-xs sm:text-sm"
+              onClick={() => openCreateDialog(products.length > 0 ? 'restock' : 'create')}
             >
-              <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
-              {isSyncingCatalog
-                ? 'Sincronizando...'
-                : `Sincronizar catálogo inicial a Firestore (${missingInitialProducts.length})`}
+              <PlusIcon className="size-4" />
+              Nuevo Producto
             </Button>
-          )}
+          </div>
+        </header>
 
-          <Button
-            className="gap-2 bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
-            onClick={() => openCreateDialog(products.length > 0 ? 'restock' : 'create')}
-          >
-            <PlusIcon className="size-4" />
-            Nuevo Producto
-          </Button>
-        </div>
-
+        {/* Modal "+ Nuevo Producto" con 2 modos claros: Reabastecer existente / Producto nuevo */}
         <Dialog
           open={showProductDialog}
           onOpenChange={(open) => {
@@ -857,66 +922,64 @@ function AdminInventory() {
             if (!open) resetFormState();
           }}
         >
-          <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+          <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[90vh] overflow-y-auto rounded-[24px] p-4 sm:p-6">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="text-lg sm:text-xl font-black text-[#1e082b]">
                 {editingProduct
                   ? `Editar Producto: ${editingProduct.name}`
                   : dialogMode === 'restock'
                     ? 'Agregar Stock a Producto Existente'
                     : 'Registrar Nuevo Producto'}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-xs sm:text-sm text-zinc-600">
                 {editingProduct
                   ? 'Actualiza precio, stock, etiquetas o fotografía del producto.'
                   : dialogMode === 'restock'
-                    ? 'Selecciona un producto ya registrado y suma las piezas recibidas sin volver a llenar todo el formulario.'
+                    ? 'Selecciona un producto ya registrado y suma las unidades recibidas sin volver a subir foto.'
                     : 'Registra un producto nuevo subiendo una imagen (.png, .jpg, .jpeg, .webp) o reutilizando una foto existente.'}
               </DialogDescription>
             </DialogHeader>
 
-            {/* Selector Superior de 2 Modos (visible cuando no se está editando un producto puntual) */}
+            {/* Selector Superior de 2 Modos */}
             {!editingProduct && (
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200 bg-zinc-100/80 p-1.5 my-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-zinc-200 bg-zinc-100 p-1.5 my-1">
                 <button
                   type="button"
                   onClick={() => setDialogMode('restock')}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all ${
                     dialogMode === 'restock'
-                      ? 'bg-[#8e22bb] text-white shadow-xs'
+                      ? 'bg-[#8e22bb] text-white'
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  <BoxesIcon className="size-4" />
-                  Reabastecer existente
+                  <BoxesIcon className="size-4 shrink-0" />
+                  <span className="truncate">Agregar stock</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDialogMode('create')}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider transition-all ${
                     dialogMode === 'create'
-                      ? 'bg-[#8e22bb] text-white shadow-xs'
+                      ? 'bg-[#8e22bb] text-white'
                       : 'text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
-                  <PlusIcon className="size-4" />
-                  Producto nuevo
+                  <PlusIcon className="size-4 shrink-0" />
+                  <span className="truncate">Producto nuevo</span>
                 </button>
               </div>
             )}
 
-            {/* =================================================================
-                MODO A — REABASTECER PRODUCTO EXISTENTE
-                ================================================================= */}
+            {/* MODO A — AGREGAR STOCK A PRODUCTO EXISTENTE */}
             {!editingProduct && dialogMode === 'restock' ? (
               products.length === 0 ? (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 text-center space-y-3">
-                  <p className="text-sm font-semibold text-zinc-800 m-0">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center space-y-3">
+                  <p className="text-sm font-bold text-zinc-900 m-0">
                     Aún no hay productos sincronizados en Firestore.
                   </p>
                   <p className="text-xs text-zinc-600 m-0">
                     Sincroniza el catálogo inicial con un clic para reabastecer los productos
-                    existentes o cambia a la pestaña &ldquo;Producto nuevo&rdquo;.
+                    existentes o cambia a &ldquo;Producto nuevo&rdquo;.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
                     {missingInitialProducts.length > 0 && (
@@ -924,15 +987,16 @@ function AdminInventory() {
                         type="button"
                         disabled={isSyncingCatalog}
                         onClick={handleSyncInitialCatalog}
-                        className="bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
+                        className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
                       >
                         <RefreshCwIcon className="size-4" />
-                        Sincronizar catálogo inicial ({missingInitialProducts.length})
+                        Sincronizar catálogo ({missingInitialProducts.length})
                       </Button>
                     )}
                     <Button
                       type="button"
                       variant="outline"
+                      className="rounded-full"
                       onClick={() => setDialogMode('create')}
                     >
                       Ir a Producto nuevo
@@ -940,11 +1004,10 @@ function AdminInventory() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleRestockSubmit} className="grid gap-4 py-2">
-                  {/* Buscador y lista de productos registrados con mini foto, stock y precio */}
+                <form onSubmit={handleRestockSubmit} className="grid gap-4 py-1">
                   <div className="grid gap-2">
-                    <Label htmlFor="restock-search">
-                      1. Buscar y seleccionar producto en inventario *
+                    <Label htmlFor="restock-search" className="text-xs font-bold text-zinc-800">
+                      1. Buscar y seleccionar producto ya registrado *
                     </Label>
                     <div className="relative">
                       <SearchIcon className="size-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -954,11 +1017,11 @@ function AdminInventory() {
                         placeholder="Filtrar por nombre, categoría o mascota..."
                         value={restockSearch}
                         onChange={(e) => setRestockSearch(e.target.value)}
-                        className="pl-9"
+                        className="pl-9 rounded-xl"
                       />
                     </div>
 
-                    <div className="max-h-56 overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50/60 p-1.5 grid gap-1.5">
+                    <div className="max-h-52 overflow-y-auto rounded-2xl border border-zinc-200 bg-zinc-50 p-1.5 grid gap-1.5">
                       {filteredRestockProducts.map((p) => {
                         const isSelected = p.productId === selectedRestockProductId;
                         return (
@@ -966,14 +1029,14 @@ function AdminInventory() {
                             key={p.productId}
                             type="button"
                             onClick={() => handleSelectRestockProduct(p)}
-                            className={`flex items-center justify-between gap-3 rounded-lg border p-2 text-left transition-all ${
+                            className={`flex items-center justify-between gap-2.5 rounded-xl border p-2 text-left transition-all ${
                               isSelected
-                                ? 'border-[#8e22bb] bg-purple-50/90 shadow-2xs'
+                                ? 'border-[#8e22bb] bg-purple-50'
                                 : 'border-transparent bg-white hover:border-zinc-200'
                             }`}
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="size-11 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white p-1">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white p-1">
                                 <img
                                   src={resolveProductImage(p)}
                                   alt={p.name}
@@ -981,11 +1044,11 @@ function AdminInventory() {
                                 />
                               </div>
                               <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-bold text-zinc-900 truncate m-0">
+                                <p className="text-xs sm:text-sm font-bold text-[#1e082b] truncate m-0">
                                   {p.name}
                                 </p>
                                 <span className="text-[11px] text-zinc-500 capitalize">
-                                  {p.category} · {p.petType}
+                                  {formatCategoryLabel(p.category)} · {p.petType}
                                 </span>
                               </div>
                             </div>
@@ -993,12 +1056,12 @@ function AdminInventory() {
                             <div className="text-right shrink-0">
                               <Badge
                                 variant={p.stock < 5 ? 'destructive' : 'secondary'}
-                                className="text-[11px] font-bold"
+                                className="rounded-full text-[10px] font-bold"
                               >
                                 Stock: {p.stock}
                               </Badge>
                               <span className="block text-xs font-extrabold text-zinc-900 mt-0.5">
-                                ${Number(p.price || 0).toFixed(2)} MXN
+                                ${Number(p.price || 0).toFixed(2)}
                               </span>
                             </div>
                           </button>
@@ -1008,29 +1071,29 @@ function AdminInventory() {
                   </div>
 
                   {selectedRestockProduct && (
-                    <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 grid gap-4">
-                      <div className="flex items-center justify-between gap-3 border-b border-purple-200/70 pb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
+                    <div className="rounded-2xl border border-purple-200 bg-[#faf7fc] p-3.5 sm:p-4 grid gap-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/70 pb-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="size-11 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
                             <img
                               src={resolveProductImage(selectedRestockProduct)}
                               alt={selectedRestockProduct.name}
                               className="h-full w-full object-contain"
                             />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8e22bb] block">
                               Producto seleccionado
                             </span>
-                            <h4 className="text-sm font-extrabold text-zinc-950 m-0">
+                            <h4 className="text-sm font-extrabold text-[#1e082b] m-0 break-words">
                               {selectedRestockProduct.name}
                             </h4>
                           </div>
                         </div>
 
-                        <div className="text-right">
+                        <div className="text-left sm:text-right">
                           <span className="text-[10px] font-bold uppercase text-zinc-500 block">
-                            Proyección de stock
+                            Stock proyectado
                           </span>
                           <span className="text-sm font-black text-emerald-700">
                             {Number(selectedRestockProduct.stock) || 0} &rarr;{' '}
@@ -1043,8 +1106,8 @@ function AdminInventory() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="grid gap-2">
-                          <Label htmlFor="restock-qty">
-                            2. Cantidad recibida (+ unidades) *
+                          <Label htmlFor="restock-qty" className="text-xs font-bold">
+                            2. Unidades recibidas (+) *
                           </Label>
                           <Input
                             id="restock-qty"
@@ -1054,7 +1117,7 @@ function AdminInventory() {
                             value={restockQuantity}
                             onChange={(e) => setRestockQuantity(e.target.value)}
                             required
-                            className="bg-white font-bold"
+                            className="bg-white font-bold rounded-xl"
                           />
                           <div className="flex flex-wrap gap-1.5 pt-0.5">
                             {[5, 10, 20, 50].map((preset) => (
@@ -1066,14 +1129,14 @@ function AdminInventory() {
                                 onClick={() => setRestockQuantity(String(preset))}
                                 className="rounded-full bg-white text-xs font-bold"
                               >
-                                +{preset} uds
+                                +{preset}
                               </Button>
                             ))}
                           </div>
                         </div>
 
                         <div className="grid gap-2">
-                          <Label htmlFor="restock-price">
+                          <Label htmlFor="restock-price" className="text-xs font-bold">
                             Precio unitario MXN (opcional)
                           </Label>
                           <Input
@@ -1084,20 +1147,21 @@ function AdminInventory() {
                             value={restockPrice}
                             onChange={(e) => setRestockPrice(e.target.value)}
                             placeholder={String(selectedRestockProduct.price ?? '0.00')}
-                            className="bg-white"
+                            className="bg-white rounded-xl"
                           />
                           <span className="text-[11px] text-zinc-500">
-                            Déjalo igual para conservar ${Number(selectedRestockProduct.price || 0).toFixed(2)} MXN.
+                            Actual: ${Number(selectedRestockProduct.price || 0).toFixed(2)} MXN.
                           </span>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  <DialogFooter className="mt-2">
+                  <DialogFooter className="gap-2 pt-2">
                     <Button
                       type="button"
                       variant="outline"
+                      className="rounded-full"
                       disabled={isSubmittingForm}
                       onClick={() => {
                         setShowProductDialog(false);
@@ -1109,20 +1173,18 @@ function AdminInventory() {
                     <Button
                       type="submit"
                       disabled={isSubmittingForm || !selectedRestockProduct}
-                      className="bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
+                      className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
                     >
-                      {isSubmittingForm ? 'Sumando stock...' : 'Sumar Stock al Inventario'}
+                      {isSubmittingForm ? 'Sumando stock...' : 'Sumar Stock'}
                     </Button>
                   </DialogFooter>
                 </form>
               )
             ) : (
-              /* =================================================================
-                 MODO B — REGISTRAR PRODUCTO NUEVO / EDITAR PRODUCTO
-                 ================================================================= */
-              <form onSubmit={handleSaveProduct} className="grid gap-4 py-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="grid gap-2 sm:col-span-2">
+              /* MODO B — REGISTRAR PRODUCTO NUEVO / EDITAR PRODUCTO */
+              <form onSubmit={handleSaveProduct} className="grid gap-4 py-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid gap-1.5 sm:col-span-2">
                     <Label htmlFor="prod-name">Nombre del Producto *</Label>
                     <Input
                       id="prod-name"
@@ -1131,10 +1193,11 @@ function AdminInventory() {
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       required
+                      className="rounded-xl"
                     />
                   </div>
 
-                  <div className="grid gap-2">
+                  <div className="grid gap-1.5">
                     <Label htmlFor="prod-price">Precio (MXN) *</Label>
                     <Input
                       id="prod-price"
@@ -1145,10 +1208,11 @@ function AdminInventory() {
                       value={newPrice}
                       onChange={(e) => setNewPrice(e.target.value)}
                       required
+                      className="rounded-xl"
                     />
                   </div>
 
-                  <div className="grid gap-2">
+                  <div className="grid gap-1.5">
                     <Label htmlFor="prod-stock">
                       Stock {editingProduct ? 'Actual' : 'Inicial'} *
                     </Label>
@@ -1160,13 +1224,14 @@ function AdminInventory() {
                       value={newStock}
                       onChange={(e) => setNewStock(e.target.value)}
                       required
+                      className="rounded-xl"
                     />
                   </div>
 
-                  <div className="grid gap-2">
+                  <div className="grid gap-1.5">
                     <Label htmlFor="prod-pet">Tipo de Mascota *</Label>
                     <Select value={newPetType} onValueChange={setNewPetType}>
-                      <SelectTrigger id="prod-pet" className="w-full">
+                      <SelectTrigger id="prod-pet" className="w-full rounded-xl">
                         <SelectValue placeholder="Selecciona mascota" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1178,10 +1243,10 @@ function AdminInventory() {
                     </Select>
                   </div>
 
-                  <div className="grid gap-2">
+                  <div className="grid gap-1.5">
                     <Label htmlFor="prod-category">Categoría *</Label>
                     <Select value={newCategory} onValueChange={setNewCategory}>
-                      <SelectTrigger id="prod-category" className="w-full">
+                      <SelectTrigger id="prod-category" className="w-full rounded-xl">
                         <SelectValue placeholder="Selecciona categoría" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1196,18 +1261,18 @@ function AdminInventory() {
                   </div>
 
                   {/* Etiquetas comerciales y configuración de Paquete */}
-                  <div className="sm:col-span-2 rounded-xl border border-border bg-muted/30 p-4 grid gap-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <div className="sm:col-span-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 grid gap-3">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500">
                       Destacados, Envío y Paquetes
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="flex items-center gap-2.5">
                         <Checkbox
                           id="flag-isNew"
                           checked={isNew}
                           onCheckedChange={(checked) => setIsNew(Boolean(checked))}
                         />
-                        <Label htmlFor="flag-isNew" className="cursor-pointer font-medium">
+                        <Label htmlFor="flag-isNew" className="cursor-pointer text-xs font-semibold">
                           Novedad (Nuevo lanzamiento)
                         </Label>
                       </div>
@@ -1218,7 +1283,7 @@ function AdminInventory() {
                           checked={isPromo}
                           onCheckedChange={(checked) => setIsPromo(Boolean(checked))}
                         />
-                        <Label htmlFor="flag-isPromo" className="cursor-pointer font-medium">
+                        <Label htmlFor="flag-isPromo" className="cursor-pointer text-xs font-semibold">
                           Promoción / Oferta destacada
                         </Label>
                       </div>
@@ -1229,7 +1294,10 @@ function AdminInventory() {
                           checked={freeShipping}
                           onCheckedChange={(checked) => setFreeShipping(Boolean(checked))}
                         />
-                        <Label htmlFor="flag-freeShipping" className="cursor-pointer font-medium">
+                        <Label
+                          htmlFor="flag-freeShipping"
+                          className="cursor-pointer text-xs font-semibold"
+                        >
                           Envío Gratis incluido
                         </Label>
                       </div>
@@ -1240,22 +1308,24 @@ function AdminInventory() {
                           checked={isBundle}
                           onCheckedChange={(checked) => setIsBundle(Boolean(checked))}
                         />
-                        <Label htmlFor="flag-isBundle" className="cursor-pointer font-medium">
+                        <Label
+                          htmlFor="flag-isBundle"
+                          className="cursor-pointer text-xs font-semibold"
+                        >
                           Paquete Configurable (con opciones)
                         </Label>
                       </div>
                     </div>
 
                     {isBundle && (
-                      <div className="mt-2 pt-3 border-t border-border grid gap-3">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="mt-1 pt-3 border-t border-zinc-200 grid gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <p className="text-xs font-semibold text-foreground m-0">
+                            <p className="text-xs font-bold text-[#1e082b] m-0">
                               Opciones configurables del paquete
                             </p>
-                            <p className="text-[11px] text-muted-foreground m-0">
-                              Define cada selector y escribe las opciones posibles separadas por
-                              coma.
+                            <p className="text-[11px] text-zinc-500 m-0">
+                              Escribe las opciones separadas por coma.
                             </p>
                           </div>
                           <Button
@@ -1263,20 +1333,20 @@ function AdminInventory() {
                             variant="outline"
                             size="xs"
                             onClick={handleAddBundleGroup}
-                            className="gap-1"
+                            className="rounded-full gap-1 bg-white"
                           >
                             <PlusIcon className="size-3" />
                             Agregar selector
                           </Button>
                         </div>
 
-                        <div className="grid gap-3">
+                        <div className="grid gap-2.5">
                           {bundleGroups.map((group, index) => (
                             <div
                               key={index}
-                              className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-end rounded-lg border border-border bg-background p-3"
+                              className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-end rounded-xl border border-zinc-200 bg-white p-3"
                             >
-                              <div className="grid gap-1.5">
+                              <div className="grid gap-1">
                                 <Label htmlFor={`bundle-label-${index}`} className="text-xs">
                                   Nombre del selector
                                 </Label>
@@ -1291,7 +1361,7 @@ function AdminInventory() {
                                 />
                               </div>
 
-                              <div className="grid gap-1.5">
+                              <div className="grid gap-1">
                                 <Label htmlFor={`bundle-choices-${index}`} className="text-xs">
                                   Opciones (separadas por coma)
                                 </Label>
@@ -1324,26 +1394,26 @@ function AdminInventory() {
                     )}
                   </div>
 
-                  <div className="grid gap-2 sm:col-span-2">
+                  <div className="grid gap-1.5 sm:col-span-2">
                     <Label htmlFor="prod-desc">Descripción *</Label>
                     <textarea
                       id="prod-desc"
                       value={newDesc}
                       onChange={(e) => setNewDesc(e.target.value)}
                       rows="3"
-                      placeholder="Escribe una descripción completa del producto o los elementos que incluye el paquete..."
+                      placeholder="Describe el producto o los elementos que incluye el paquete..."
                       required
-                      className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="flex min-h-[80px] w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8e22bb]"
                     />
                   </div>
 
                   {/* Subida de Imagen (.png, .jpg, .jpeg, .webp) + Galería reutilizable */}
-                  <div className="grid gap-3 sm:col-span-2">
+                  <div className="grid gap-2.5 sm:col-span-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Label htmlFor="product-image-upload">
+                      <Label htmlFor="product-image-upload" className="text-xs font-bold">
                         {editingProduct
-                          ? 'Fotografía del Producto (PNG, JPG, JPEG o WEBP)'
-                          : 'Fotografía del Producto (.png, .jpg, .jpeg, .webp) *'}
+                          ? 'Fotografía (.png, .jpg, .jpeg, .webp)'
+                          : 'Fotografía (.png, .jpg, .jpeg, .webp) *'}
                       </Label>
 
                       <Button
@@ -1351,12 +1421,12 @@ function AdminInventory() {
                         variant="outline"
                         size="xs"
                         onClick={() => setShowExistingGallery((v) => !v)}
-                        className="gap-1.5 border-purple-300 text-[#8e22bb] hover:bg-purple-50 font-bold"
+                        className="rounded-full gap-1.5 border-purple-300 text-[#8e22bb] hover:bg-purple-50 font-bold"
                       >
                         <ImageIcon className="size-3.5" />
                         {showExistingGallery
-                          ? 'Ocultar fotos ya subidas'
-                          : `O elegir una foto ya subida (${availableGalleryImages.length})`}
+                          ? 'Ocultar galería'
+                          : `Reutilizar foto existente (${availableGalleryImages.length})`}
                       </Button>
                     </div>
 
@@ -1364,40 +1434,39 @@ function AdminInventory() {
                       id="product-image-upload"
                       type="file"
                       accept="image/png,image/jpeg,image/jpg,image/webp,.png,.jpg,.jpeg,.webp"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] || null;
-                        setImageFile(file);
-                        if (file) setSelectedExistingImageUrl('');
-                      }}
-                      className="native-file-input"
+                      onChange={handleFileChange}
+                      className="sr-only"
                     />
-                    <label htmlFor="product-image-upload" className="custom-file-upload">
-                      <UploadIcon className="size-5 text-primary" />
-                      <span className="upload-text">
+                    <label
+                      htmlFor="product-image-upload"
+                      className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 hover:border-[#8e22bb] hover:bg-purple-50/40 px-4 py-6 text-center cursor-pointer transition-colors"
+                    >
+                      <UploadIcon className="size-5 text-[#8e22bb]" />
+                      <span className="text-xs sm:text-sm font-medium text-zinc-700">
                         {imageFile
-                          ? `Archivo seleccionado: ${imageFile.name}`
+                          ? `Archivo listo: ${imageFile.name}`
                           : selectedExistingImageUrl
-                            ? 'Foto existente seleccionada de la galería (haz clic si prefieres subir un archivo nuevo)'
+                            ? 'Foto existente seleccionada (haz clic para subir otra)'
                             : 'Haz clic para subir imagen (.PNG, .JPG, .JPEG o .WEBP)'}
                       </span>
                     </label>
 
-                    {/* Galería desplegable de fotos ya subidas / disponibles */}
+                    {/* Galería desplegable de fotos ya guardadas en Firestore/Cloudinary */}
                     {showExistingGallery && (
-                      <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-3 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-zinc-800">
-                            Selecciona una fotografía existente para reutilizarla:
+                      <div className="rounded-2xl border border-purple-200 bg-[#faf7fc] p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#1e082b]">
+                            Selecciona una foto guardada para reutilizarla:
                           </span>
                           {selectedExistingImageUrl && (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                               <CheckCircle2Icon className="size-3.5" />
-                              Foto seleccionada
+                              Seleccionada
                             </span>
                           )}
                         </div>
 
-                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 max-h-60 overflow-y-auto p-1">
+                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto p-0.5">
                           {availableGalleryImages.map((imgItem) => {
                             const isSelected =
                               !imageFile && selectedExistingImageUrl === imgItem.url;
@@ -1409,7 +1478,7 @@ function AdminInventory() {
                                   setSelectedExistingImageUrl(imgItem.url);
                                   setImageFile(null);
                                 }}
-                                className={`group relative flex flex-col items-center rounded-xl border bg-white p-2 text-center transition-all ${
+                                className={`group relative flex flex-col items-center rounded-xl border bg-white p-1.5 text-center transition-all ${
                                   isSelected
                                     ? 'border-2 border-[#8e22bb] ring-2 ring-[#8e22bb]/20'
                                     : 'border-zinc-200 hover:border-purple-300'
@@ -1417,7 +1486,7 @@ function AdminInventory() {
                               >
                                 <div className="aspect-square w-full overflow-hidden rounded-lg bg-white p-1 mb-1">
                                   <img
-                                    src={imgItem.url}
+                                    src={resolveProductImage(imgItem.url)}
                                     alt={imgItem.label}
                                     className="h-full w-full object-contain"
                                   />
@@ -1426,8 +1495,8 @@ function AdminInventory() {
                                   {imgItem.label}
                                 </span>
                                 {isSelected && (
-                                  <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-[#8e22bb] text-white shadow-xs">
-                                    <CheckCircle2Icon className="size-3.5" />
+                                  <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-[#8e22bb] text-white">
+                                    <CheckCircle2Icon className="size-3" />
                                   </span>
                                 )}
                               </button>
@@ -1439,10 +1508,11 @@ function AdminInventory() {
                   </div>
                 </div>
 
-                <DialogFooter className="mt-4">
+                <DialogFooter className="gap-2 pt-2">
                   <Button
                     type="button"
                     variant="outline"
+                    className="rounded-full"
                     disabled={isSubmittingForm}
                     onClick={() => {
                       setShowProductDialog(false);
@@ -1454,7 +1524,7 @@ function AdminInventory() {
                   <Button
                     type="submit"
                     disabled={isSubmittingForm}
-                    className="bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
+                    className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold"
                   >
                     {isSubmittingForm
                       ? 'Guardando...'
@@ -1467,360 +1537,613 @@ function AdminInventory() {
             )}
           </DialogContent>
         </Dialog>
-      </div>
 
-      {/* Banner de sincronización rápida si hay productos en el catálogo local que aún no están en Firestore */}
-      {missingInitialProducts.length > 0 && (
-        <div className="mb-6 rounded-2xl border border-purple-200 bg-purple-50/80 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#8e22bb] block mb-0.5">
-              Sincronización Catálogo &harr; Inventario
-            </span>
-            <p className="text-xs sm:text-sm text-zinc-700 m-0">
-              Hay <strong>{missingInitialProducts.length} productos</strong> del catálogo base que
-              aún no están guardados como documentos en Firestore. Sincronízalos en un clic para
-              administrar su stock, precios y visibilidad desde esta tabla.
-            </p>
-          </div>
-          <Button
-            type="button"
-            disabled={isSyncingCatalog}
-            onClick={handleSyncInitialCatalog}
-            className="shrink-0 bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
-          >
-            <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
-            {isSyncingCatalog
-              ? 'Sincronizando...'
-              : 'Sincronizar catálogo inicial a Firestore'}
-          </Button>
-        </div>
-      )}
-
-      <div className="admin-grid-layout">
-        {/* Tabla de Productos con acciones rápidas de stock (+1, +5, campo directo), edición y estado */}
-        <section className="inventory-section">
-          <h3>Listado de Productos ({products.length})</h3>
-          <div className="table-responsive rounded-2xl border border-border bg-card p-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Producto</TableHead>
-                  <TableHead>Mascota / Cat.</TableHead>
-                  <TableHead>Precio</TableHead>
-                  <TableHead>Stock y Ajuste Rápido</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                      <div className="flex flex-col items-center justify-center gap-3 py-4">
-                        <p className="text-sm m-0">
-                          No hay productos registrados todavía en la colección de Firestore.
-                        </p>
-                        {missingInitialProducts.length > 0 && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isSyncingCatalog}
-                            onClick={handleSyncInitialCatalog}
-                            className="bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
-                          >
-                            <RefreshCwIcon className="size-4" />
-                            Sincronizar catálogo inicial a Firestore ({missingInitialProducts.length})
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  products.map((p) => (
-                    <TableRow key={p.productId} className={p.stock < 5 ? 'bg-amber-50/50' : ''}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-3">
-                          {p.imageUrl && (
-                            <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
-                              <img
-                                src={resolveProductImage(p)}
-                                alt={p.name}
-                                className="h-full w-full object-contain"
-                              />
-                            </div>
-                          )}
-                          <div className="flex flex-col gap-1">
-                            <span className="text-foreground font-semibold">{p.name}</span>
-                            <div className="flex flex-wrap items-center gap-1">
-                              {p.stock < 5 && (
-                                <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
-                                  Stock bajo
-                                </Badge>
-                              )}
-                              {p.isNew && (
-                                <Badge
-                                  variant="default"
-                                  className="bg-purple-600 text-white text-[10px] px-1.5 py-0 gap-1"
-                                >
-                                  <SparklesIcon className="size-2.5" />
-                                  Novedad
-                                </Badge>
-                              )}
-                              {p.isPromo && (
-                                <Badge
-                                  variant="secondary"
-                                  className="bg-amber-500/15 text-amber-800 border-amber-300 text-[10px] px-1.5 py-0 gap-1"
-                                >
-                                  <TagIcon className="size-2.5" />
-                                  Promoción
-                                </Badge>
-                              )}
-                              {p.freeShipping && (
-                                <Badge
-                                  variant="secondary"
-                                  className="bg-emerald-500/15 text-emerald-800 border-emerald-300 text-[10px] px-1.5 py-0 gap-1"
-                                >
-                                  <TruckIcon className="size-2.5" />
-                                  Envío Gratis
-                                </Badge>
-                              )}
-                              {p.isBundle && (
-                                <Badge
-                                  variant="outline"
-                                  className="border-primary/40 text-primary text-[10px] px-1.5 py-0 gap-1"
-                                >
-                                  <PackageIcon className="size-2.5" />
-                                  Paquete (
-                                  {Array.isArray(p.bundleOptions) ? p.bundleOptions.length : 0}{' '}
-                                  opc.)
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs font-semibold capitalize text-zinc-700">
-                            {p.petType}
-                          </span>
-                          <Badge variant="secondary" className="capitalize w-fit text-[11px]">
-                            {p.category}
-                          </Badge>
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="font-mono font-bold">
-                        ${Number(p.price || 0).toFixed(2)}
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              aria-label={`Restar 1 a ${p.name}`}
-                              onClick={() => handleAdjustStock(p.productId, -1, p.name)}
-                            >
-                              <MinusIcon className="size-3" />
-                            </Button>
-
-                            <span className="min-w-[3ch] text-center font-extrabold text-sm">
-                              {p.stock}
-                            </span>
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              aria-label={`Sumar 1 a ${p.name}`}
-                              onClick={() => handleAdjustStock(p.productId, 1, p.name)}
-                            >
-                              <PlusIcon className="size-3" />
-                            </Button>
-
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="xs"
-                              className="h-6 px-2 text-[11px] font-bold text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                              onClick={() => handleAdjustStock(p.productId, 5, p.name)}
-                            >
-                              +5
-                            </Button>
-                          </div>
-
-                          {/* Campo rápido para sumar/restar N unidades */}
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="number"
-                              placeholder="+cant."
-                              aria-label={`Cantidad rápida para ${p.name}`}
-                              value={quickStockInputs[p.productId] ?? ''}
-                              onChange={(e) =>
-                                setQuickStockInputs((prev) => ({
-                                  ...prev,
-                                  [p.productId]: e.target.value
-                                }))
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleQuickInputApply(p);
-                                }
-                              }}
-                              className="h-6 w-16 rounded-md border border-zinc-300 bg-white px-1.5 text-xs font-semibold text-zinc-900"
-                            />
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => handleQuickInputApply(p)}
-                              className="h-6 px-2 text-[10px] font-bold"
-                            >
-                              Aplicar
-                            </Button>
-                          </div>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge variant={p.isActive !== false ? 'default' : 'outline'}>
-                          {p.isActive !== false ? 'Activo' : 'Oculto'}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={() => openEditDialog(p)}
-                          >
-                            <PencilIcon className="size-3.5" />
-                            Editar
-                          </Button>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={() => handleToggleActive(p)}
-                          >
-                            {p.isActive !== false ? (
-                              <>
-                                <PauseCircleIcon className="size-3.5" />
-                                Ocultar
-                              </>
-                            ) : (
-                              <>
-                                <PlayCircleIcon className="size-3.5" />
-                                Activar
-                              </>
-                            )}
-                          </Button>
-
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button type="button" variant="destructive" size="xs">
-                                <Trash2Icon className="size-3.5" />
-                                Eliminar
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>¿Eliminar producto?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  ¿Estás seguro de que deseas eliminar permanentemente el producto{' '}
-                                  <strong>&ldquo;{p.name}&rdquo;</strong>? Esta acción no se puede
-                                  deshacer.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  variant="destructive"
-                                  onClick={() => handleDeleteProduct(p.productId, p.name)}
-                                >
-                                  Sí, eliminar
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
-
-        {/* Historial / Bitácora de Movimientos de Inventario */}
-        <aside className="logs-section">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h3 className="!mb-0">Movimientos</h3>
-            {logs.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  setLogs([]);
-                  try {
-                    window.localStorage.removeItem(LOGS_STORAGE_KEY);
-                  } catch {
-                    // ignore
-                  }
-                }}
-                className="text-xs text-zinc-500"
-              >
-                Limpiar
-              </Button>
-            )}
-          </div>
-
-          <div className="logs-list">
-            {logs.length === 0 ? (
-              <p className="text-xs text-muted-foreground my-2">
-                Sin registros de movimientos aún. Cada alta, sincronización o ajuste de stock
-                quedará registrado aquí.
+        {/* Banner de sincronización inicial si faltan productos locales en Firestore */}
+        {missingInitialProducts.length > 0 && (
+          <div className="rounded-[24px] border border-purple-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#8e22bb] block mb-0.5">
+                Sincronización Catálogo &harr; Inventario
+              </span>
+              <p className="text-xs sm:text-sm text-zinc-700 m-0">
+                Hay <strong>{missingInitialProducts.length} productos</strong> del catálogo base que
+                aún no están en Firestore. Sincronízalos en un clic para administrar su stock,
+                precios y visibilidad.
               </p>
+            </div>
+            <Button
+              type="button"
+              disabled={isSyncingCatalog}
+              onClick={handleSyncInitialCatalog}
+              className="shrink-0 rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 text-xs sm:text-sm"
+            >
+              <RefreshCwIcon className={`size-4 ${isSyncingCatalog ? 'animate-spin' : ''}`} />
+              {isSyncingCatalog ? 'Sincronizando...' : 'Sincronizar catálogo inicial'}
+            </Button>
+          </div>
+        )}
+
+        {/* Layout Principal: Productos + Bitácora de Movimientos */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* Listado de Productos */}
+          <section className="xl:col-span-9 space-y-4 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-[#1e082b] m-0">
+                Listado de Productos ({visibleProducts.length})
+              </h2>
+              <div className="relative w-full sm:w-72">
+                <SearchIcon className="size-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  type="search"
+                  placeholder="Buscar producto en inventario..."
+                  value={inventorySearch}
+                  onChange={(e) => setInventorySearch(e.target.value)}
+                  className="pl-9 rounded-full bg-white border-zinc-200"
+                />
+              </div>
+            </div>
+
+            {visibleProducts.length === 0 ? (
+              <div className="rounded-[24px] border border-zinc-200 bg-white p-8 text-center space-y-3">
+                <p className="text-sm font-semibold text-zinc-700 m-0">
+                  {products.length === 0
+                    ? 'No hay productos registrados todavía en Firestore.'
+                    : 'Ningún producto coincide con tu búsqueda.'}
+                </p>
+                {products.length === 0 && missingInitialProducts.length > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isSyncingCatalog}
+                    onClick={handleSyncInitialCatalog}
+                    className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2"
+                  >
+                    <RefreshCwIcon className="size-4" />
+                    Sincronizar catálogo inicial ({missingInitialProducts.length})
+                  </Button>
+                )}
+              </div>
             ) : (
-              logs.map((log) => {
-                const prod = products.find((p) => p.productId === log.productId);
-                const displayName =
-                  prod?.name || log.productName || 'Producto Modificado/Eliminado';
-                return (
-                  <div className="log-card" key={log.logId}>
-                    <div className="log-meta">
-                      <Badge variant={log.type === 'entrada' ? 'default' : 'secondary'}>
-                        {log.type === 'entrada' ? 'Entrada' : 'Ajuste'}
-                      </Badge>
-                      <span className="log-date">
-                        {new Date(log.timestamp).toLocaleTimeString()}
+              <>
+                {/* VISTA MÓVIL (< md): Tarjetas apiladas sin ningún recorte horizontal */}
+                <div className="md:hidden space-y-3">
+                  {visibleProducts.map((p) => (
+                    <article
+                      key={p.productId}
+                      className={`rounded-[24px] border bg-white p-4 space-y-3.5 ${
+                        p.stock < 5 ? 'border-amber-300 bg-amber-50/20' : 'border-zinc-200'
+                      }`}
+                    >
+                      {/* Cabecera: foto + nombre completo + estado */}
+                      <div className="flex items-start gap-3">
+                        <div className="size-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5">
+                          <img
+                            src={resolveProductImage(p)}
+                            alt={p.name}
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-sm font-extrabold text-[#1e082b] leading-snug m-0 break-words">
+                              {p.name}
+                            </h3>
+                            <Badge
+                              variant={p.isActive !== false ? 'default' : 'outline'}
+                              className={`shrink-0 rounded-full text-[10px] font-bold ${
+                                p.isActive !== false
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'text-zinc-500 border-zinc-300'
+                              }`}
+                            >
+                              {p.isActive !== false ? 'Activo' : 'Oculto'}
+                            </Badge>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+                            <span className="capitalize font-semibold text-zinc-700">
+                              {p.petType}
+                            </span>
+                            <span>·</span>
+                            <span>{formatCategoryLabel(p.category)}</span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            {p.stock < 5 && (
+                              <Badge variant="destructive" className="rounded-full text-[10px] px-2 py-0">
+                                Stock bajo
+                              </Badge>
+                            )}
+                            {p.isNew && (
+                              <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] px-2 py-0">
+                                Novedad
+                              </Badge>
+                            )}
+                            {p.isPromo && (
+                              <Badge className="rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] px-2 py-0">
+                                Promo
+                              </Badge>
+                            )}
+                            {p.freeShipping && (
+                              <Badge className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] px-2 py-0">
+                                Envío Gratis
+                              </Badge>
+                            )}
+                            {p.isBundle && (
+                              <Badge
+                                variant="outline"
+                                className="rounded-full border-purple-300 text-[#8e22bb] text-[10px] px-2 py-0"
+                              >
+                                Paquete
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Precio y Stock actual + botones táctiles (-1, +1, +5) */}
+                      <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50 p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                              Precio
+                            </span>
+                            <span className="text-base font-black font-mono text-[#1e082b]">
+                              ${Number(p.price || 0).toFixed(2)} MXN
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                              Stock actual
+                            </span>
+                            <span
+                              className={`text-base font-black ${
+                                p.stock < 5 ? 'text-rose-600' : 'text-[#1e082b]'
+                              }`}
+                            >
+                              {p.stock} uds.
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleAdjustStock(p.productId, -1, p.name)}
+                            className="min-h-[40px] rounded-xl bg-white font-bold text-xs gap-1"
+                          >
+                            <MinusIcon className="size-3.5" />1
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleAdjustStock(p.productId, 1, p.name)}
+                            className="min-h-[40px] rounded-xl bg-white font-bold text-xs gap-1"
+                          >
+                            <PlusIcon className="size-3.5" />1
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleAdjustStock(p.productId, 5, p.name)}
+                            className="min-h-[40px] rounded-xl bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-extrabold text-xs"
+                          >
+                            +5 uds
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            placeholder="Ajuste personalizado (ej. 10 o -2)"
+                            aria-label={`Cantidad rápida para ${p.name}`}
+                            value={quickStockInputs[p.productId] ?? ''}
+                            onChange={(e) =>
+                              setQuickStockInputs((prev) => ({
+                                ...prev,
+                                [p.productId]: e.target.value
+                              }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleQuickInputApply(p);
+                              }
+                            }}
+                            className="h-10 flex-1 min-w-0 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-900"
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => handleQuickInputApply(p)}
+                            className="h-10 rounded-xl px-4 text-xs font-bold shrink-0"
+                          >
+                            Aplicar
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Acciones táctiles: Editar, Ocultar/Activar, Eliminar */}
+                      <div className="grid grid-cols-3 gap-2 pt-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => openEditDialog(p)}
+                          className="min-h-[40px] rounded-xl text-xs font-bold gap-1"
+                        >
+                          <PencilIcon className="size-3.5 shrink-0" />
+                          Editar
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => handleToggleActive(p)}
+                          className="min-h-[40px] rounded-xl text-xs font-bold gap-1"
+                        >
+                          {p.isActive !== false ? (
+                            <>
+                              <PauseCircleIcon className="size-3.5 shrink-0" />
+                              Ocultar
+                            </>
+                          ) : (
+                            <>
+                              <PlayCircleIcon className="size-3.5 shrink-0" />
+                              Activar
+                            </>
+                          )}
+                        </Button>
+
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              className="min-h-[40px] rounded-xl text-xs font-bold gap-1"
+                            >
+                              <Trash2Icon className="size-3.5 shrink-0" />
+                              Eliminar
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Eliminar producto?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                ¿Estás seguro de que deseas eliminar permanentemente{' '}
+                                <strong>&ldquo;{p.name}&rdquo;</strong>? Esta acción no se puede
+                                deshacer.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                variant="destructive"
+                                onClick={() => handleDeleteProduct(p.productId, p.name)}
+                              >
+                                Sí, eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {/* VISTA DESKTOP (>= md): Tabla limpia dentro de tarjeta blanca rounded-[24px] */}
+                <div className="hidden md:block rounded-[24px] border border-zinc-200 bg-white p-3 overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Producto</TableHead>
+                        <TableHead>Mascota / Cat.</TableHead>
+                        <TableHead>Precio</TableHead>
+                        <TableHead>Stock y Ajuste Rápido</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead className="text-right">Acciones</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {visibleProducts.map((p) => (
+                        <TableRow key={p.productId} className={p.stock < 5 ? 'bg-amber-50/40' : ''}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-3">
+                              <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1">
+                                <img
+                                  src={resolveProductImage(p)}
+                                  alt={p.name}
+                                  className="h-full w-full object-contain"
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1 min-w-0">
+                                <span className="text-[#1e082b] font-bold">{p.name}</span>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {p.stock < 5 && (
+                                    <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
+                                      Stock bajo
+                                    </Badge>
+                                  )}
+                                  {p.isNew && (
+                                    <Badge className="bg-[#8e22bb] text-white text-[10px] px-1.5 py-0 gap-1">
+                                      <SparklesIcon className="size-2.5" />
+                                      Novedad
+                                    </Badge>
+                                  )}
+                                  {p.isPromo && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] px-1.5 py-0 gap-1"
+                                    >
+                                      <TagIcon className="size-2.5" />
+                                      Promoción
+                                    </Badge>
+                                  )}
+                                  {p.freeShipping && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] px-1.5 py-0 gap-1"
+                                    >
+                                      <TruckIcon className="size-2.5" />
+                                      Envío Gratis
+                                    </Badge>
+                                  )}
+                                  {p.isBundle && (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-purple-300 text-[#8e22bb] text-[10px] px-1.5 py-0 gap-1"
+                                    >
+                                      <PackageIcon className="size-2.5" />
+                                      Paquete (
+                                      {Array.isArray(p.bundleOptions) ? p.bundleOptions.length : 0}{' '}
+                                      opc.)
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-semibold capitalize text-zinc-700">
+                                {p.petType}
+                              </span>
+                              <Badge variant="secondary" className="w-fit text-[11px]">
+                                {formatCategoryLabel(p.category)}
+                              </Badge>
+                            </div>
+                          </TableCell>
+
+                          <TableCell className="font-mono font-bold text-[#1e082b] whitespace-nowrap">
+                            ${Number(p.price || 0).toFixed(2)}
+                          </TableCell>
+
+                          <TableCell>
+                            <div className="flex flex-col gap-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-xs"
+                                  aria-label={`Restar 1 a ${p.name}`}
+                                  onClick={() => handleAdjustStock(p.productId, -1, p.name)}
+                                >
+                                  <MinusIcon className="size-3" />
+                                </Button>
+
+                                <span className="min-w-[3ch] text-center font-extrabold text-sm text-[#1e082b]">
+                                  {p.stock}
+                                </span>
+
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-xs"
+                                  aria-label={`Sumar 1 a ${p.name}`}
+                                  onClick={() => handleAdjustStock(p.productId, 1, p.name)}
+                                >
+                                  <PlusIcon className="size-3" />
+                                </Button>
+
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  className="h-6 px-2 text-[11px] font-bold text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                                  onClick={() => handleAdjustStock(p.productId, 5, p.name)}
+                                >
+                                  +5
+                                </Button>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  placeholder="+cant."
+                                  aria-label={`Cantidad rápida para ${p.name}`}
+                                  value={quickStockInputs[p.productId] ?? ''}
+                                  onChange={(e) =>
+                                    setQuickStockInputs((prev) => ({
+                                      ...prev,
+                                      [p.productId]: e.target.value
+                                    }))
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleQuickInputApply(p);
+                                    }
+                                  }}
+                                  className="h-6 w-16 rounded-md border border-zinc-300 bg-white px-1.5 text-xs font-semibold text-zinc-900"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="xs"
+                                  onClick={() => handleQuickInputApply(p)}
+                                  className="h-6 px-2 text-[10px] font-bold"
+                                >
+                                  Aplicar
+                                </Button>
+                              </div>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            <Badge
+                              variant={p.isActive !== false ? 'default' : 'outline'}
+                              className={
+                                p.isActive !== false
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'text-zinc-500 border-zinc-300'
+                              }
+                            >
+                              {p.isActive !== false ? 'Activo' : 'Oculto'}
+                            </Badge>
+                          </TableCell>
+
+                          <TableCell className="text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() => openEditDialog(p)}
+                              >
+                                <PencilIcon className="size-3.5" />
+                                Editar
+                              </Button>
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() => handleToggleActive(p)}
+                              >
+                                {p.isActive !== false ? (
+                                  <>
+                                    <PauseCircleIcon className="size-3.5" />
+                                    Ocultar
+                                  </>
+                                ) : (
+                                  <>
+                                    <PlayCircleIcon className="size-3.5" />
+                                    Activar
+                                  </>
+                                )}
+                              </Button>
+
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button type="button" variant="destructive" size="xs">
+                                    <Trash2Icon className="size-3.5" />
+                                    Eliminar
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>¿Eliminar producto?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      ¿Estás seguro de que deseas eliminar permanentemente el
+                                      producto <strong>&ldquo;{p.name}&rdquo;</strong>? Esta acción
+                                      no se puede deshacer.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      variant="destructive"
+                                      onClick={() => handleDeleteProduct(p.productId, p.name)}
+                                    >
+                                      Sí, eliminar
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Historial / Bitácora de Movimientos */}
+          <aside className="xl:col-span-3 rounded-[24px] border border-zinc-200 bg-white p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100">
+              <h3 className="text-sm font-black uppercase tracking-wider text-[#1e082b] m-0">
+                Movimientos
+              </h3>
+              {logs.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    setLogs([]);
+                    try {
+                      window.localStorage.removeItem(LOGS_STORAGE_KEY);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="text-xs text-zinc-500 hover:text-zinc-900"
+                >
+                  Limpiar
+                </Button>
+              )}
+            </div>
+
+            <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+              {logs.length === 0 ? (
+                <p className="text-xs text-zinc-500 m-0 leading-relaxed">
+                  Sin registros de movimientos aún. Cada alta, entrada de stock o ajuste quedará
+                  registrado aquí.
+                </p>
+              ) : (
+                logs.map((log) => {
+                  const prod = products.find((p) => p.productId === log.productId);
+                  const displayName =
+                    prod?.name || log.productName || 'Producto Modificado/Eliminado';
+                  return (
+                    <div
+                      key={log.logId}
+                      className="pb-3 border-b border-zinc-100 last:border-b-0 last:pb-0 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge
+                          variant={log.type === 'entrada' ? 'default' : 'secondary'}
+                          className={`rounded-full text-[10px] font-bold ${
+                            log.type === 'entrada' ? 'bg-emerald-600 text-white' : ''
+                          }`}
+                        >
+                          {log.type === 'entrada' ? 'Entrada' : 'Ajuste'}
+                        </Badge>
+                        <span className="text-[11px] text-zinc-400">
+                          {new Date(log.timestamp).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-800 leading-snug m-0 break-words">
+                        <strong className="text-[#1e082b]">{displayName}</strong>:{' '}
+                        {log.note
+                          ? log.note
+                          : `${log.type === 'entrada' ? 'Se agregaron' : 'Se ajustaron'} ${log.quantity} unidades.`}
+                      </p>
+                      <span className="inline-block rounded-md bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[11px] font-mono text-zinc-700">
+                        Stock: {log.previousStock} &rarr; {log.newStock}
                       </span>
                     </div>
-                    <p className="log-text">
-                      <strong>{displayName}</strong>:{' '}
-                      {log.note
-                        ? log.note
-                        : `${log.type === 'entrada' ? 'Se agregaron' : 'Se ajustaron'} ${log.quantity} unidades.`}
-                    </p>
-                    <p className="log-stock-info">
-                      Stock: {log.previousStock} &rarr; {log.newStock}
-                    </p>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </aside>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </div>
       </div>
     </main>
   );

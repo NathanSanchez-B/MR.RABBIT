@@ -13,7 +13,7 @@ import {
   PackageIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { MOCK_PRODUCTS } from './Catalog';
+import { MOCK_PRODUCTS, formatCategoryLabel } from '../data/mockProducts';
 import { useCart } from '../hooks/useCart';
 import { db } from '../services/firebase';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import './ProductDetail.css';
 
 function ProductDetail() {
   const { id } = useParams();
@@ -52,7 +51,11 @@ function ProductDetail() {
         if (docSnap.exists()) {
           const data = docSnap.data();
           // Productos pausados explícitamente (isActive === false) se tratan como inexistentes.
-          setProduct(data.isActive !== false ? { productId: docSnap.id, ...data, isActive: data.isActive ?? true } : null);
+          setProduct(
+            data.isActive !== false
+              ? { productId: docSnap.id, ...data, isActive: data.isActive ?? true }
+              : null
+          );
         } else {
           setProduct(findDevFallback());
         }
@@ -69,7 +72,7 @@ function ProductDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-4 py-20 text-center text-sm font-medium text-zinc-500">
+      <main className="mx-auto w-full max-w-4xl px-4 py-20 pb-24 text-center text-sm font-medium text-zinc-500">
         Cargando detalles del producto...
       </main>
     );
@@ -77,12 +80,12 @@ function ProductDetail() {
 
   if (!product) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
-        <h2 className="text-2xl font-extrabold text-zinc-950 m-0">Producto No Encontrado</h2>
+      <main className="mx-auto w-full max-w-lg px-4 py-20 pb-24 text-center space-y-4">
+        <h2 className="text-2xl font-extrabold text-[#1e082b] m-0">Producto No Encontrado</h2>
         <p className="text-sm text-zinc-600 m-0">
           Lo sentimos, el producto solicitado no existe o ha sido retirado del catálogo.
         </p>
-        <Button asChild className="rounded-xl font-bold">
+        <Button asChild className="rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold">
           <Link to="/catalogo" className="no-underline">
             Volver al Catálogo
           </Link>
@@ -144,44 +147,44 @@ function ProductDetail() {
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-6">
+    <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="mb-5">
         <Link
           to="/catalogo"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-600 hover:text-primary no-underline"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-zinc-600 hover:text-[#8e22bb] no-underline"
         >
-          <ArrowLeftIcon className="size-4" />
+          <ArrowLeftIcon className="size-4 shrink-0" />
           Volver al catálogo
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10 shadow-xs">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 rounded-[24px] sm:rounded-[28px] border border-zinc-200 bg-white p-4 sm:p-8 lg:p-10">
         {/* Imagen del producto */}
-        <div className="lg:col-span-6">
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-4">
+        <div className="lg:col-span-6 min-w-0">
+          <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-zinc-200/80 bg-white p-4">
             <img
               src={resolveProductImage(product)}
               alt={product.name}
               className="h-full w-full object-contain"
             />
-            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <Badge variant="secondary" className="capitalize font-bold">
+            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[calc(100%-1.5rem)]">
+              <Badge variant="secondary" className="rounded-full capitalize font-bold text-[11px]">
                 {product.petType}
               </Badge>
               {product.isNew && (
-                <Badge className="bg-primary text-white font-bold gap-1">
+                <Badge className="rounded-full bg-[#8e22bb] text-white font-bold text-[11px] gap-1">
                   <SparklesIcon className="size-3" />
                   Novedad
                 </Badge>
               )}
               {product.isPromo && (
-                <Badge className="bg-amber-500 text-zinc-950 font-bold gap-1">
+                <Badge className="rounded-full bg-amber-500 text-zinc-950 font-bold text-[11px] gap-1">
                   <TagIcon className="size-3" />
                   Promoción
                 </Badge>
               )}
               {product.freeShipping && (
-                <Badge className="bg-emerald-600 text-white font-bold gap-1">
+                <Badge className="rounded-full bg-[#10b981] text-white font-bold text-[11px] gap-1">
                   <TruckIcon className="size-3" />
                   Envío Gratis
                 </Badge>
@@ -191,16 +194,16 @@ function ProductDetail() {
         </div>
 
         {/* Información y Configurador */}
-        <div className="lg:col-span-6 flex flex-col justify-between">
-          <div>
+        <div className="lg:col-span-6 flex flex-col justify-between min-w-0">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                {product.category}
+              <span className="text-xs font-black uppercase tracking-widest text-[#8e22bb]">
+                {formatCategoryLabel(product.category)}
               </span>
               {product.freeShipping && (
                 <Badge
                   variant="secondary"
-                  className="bg-emerald-500/15 text-emerald-800 border-emerald-300 font-bold gap-1"
+                  className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold gap-1 text-[11px]"
                 >
                   <TruckIcon className="size-3" />
                   Envío Gratis incluido
@@ -208,12 +211,12 @@ function ProductDetail() {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950 tracking-tight mb-3">
+            <h1 className="text-xl sm:text-3xl font-black text-[#1e082b] tracking-tight leading-tight mb-3 break-words">
               {product.name}
             </h1>
 
             <div className="flex items-baseline gap-2 mb-4">
-              <span className="text-3xl font-extrabold text-zinc-950">
+              <span className="text-2xl sm:text-3xl font-black text-[#1e082b]">
                 ${Number(product.price || 0).toFixed(2)}
               </span>
               <span className="text-sm font-semibold text-zinc-500">MXN</span>
@@ -221,47 +224,52 @@ function ProductDetail() {
 
             <div className="mb-5">
               {product.stock > 0 ? (
-                <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800">
+                <Badge
+                  variant="outline"
+                  className="rounded-full border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold"
+                >
                   Disponible: {product.stock} unidades
                 </Badge>
               ) : (
-                <Badge variant="destructive">Agotado temporalmente</Badge>
+                <Badge variant="destructive" className="rounded-full">
+                  Agotado temporalmente
+                </Badge>
               )}
             </div>
 
-            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-6">
+            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-6 break-words">
               {product.description}
             </p>
 
-            {/* Configurador de Paquetes (isBundle === true && bundleOptions) */}
+            {/* Configurador de Paquetes (100% contenido dentro de 390px) */}
             {bundleOptions.length > 0 && (
-              <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-5 mb-6 space-y-4">
+              <div className="rounded-[20px] border border-purple-200 bg-[#faf7fc] p-4 sm:p-5 mb-6 space-y-4 w-full max-w-full">
                 <div className="flex items-center gap-2">
-                  <PackageIcon className="size-4 text-primary" />
-                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-900 m-0">
+                  <PackageIcon className="size-4 text-[#8e22bb] shrink-0" />
+                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#1e082b] m-0">
                     Personaliza tu paquete
                   </h2>
                 </div>
 
-                <div className="grid gap-4">
+                <div className="grid gap-3.5 w-full">
                   {bundleOptions.map((group) => {
                     const label = group.label.trim();
                     const choices = group.choices
                       .map((c) => String(c).trim())
                       .filter(Boolean);
                     return (
-                      <div key={label} className="grid gap-1.5">
-                        <Label className="text-xs font-bold text-zinc-800">
+                      <div key={label} className="grid gap-1.5 min-w-0">
+                        <Label className="text-xs font-bold text-zinc-800 break-words">
                           {label} *
                         </Label>
                         <Select
                           value={selectedOptions[label] || ''}
                           onValueChange={(val) => handleOptionChange(label, val)}
                         >
-                          <SelectTrigger className="w-full bg-white">
+                          <SelectTrigger className="w-full max-w-full min-h-[44px] bg-white rounded-xl text-left">
                             <SelectValue placeholder="Elige una opción" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="max-w-[calc(100vw-2rem)]">
                             {choices.map((choice) => (
                               <SelectItem key={choice} value={choice}>
                                 {choice}
@@ -284,29 +292,31 @@ function ProductDetail() {
           </div>
 
           {product.stock > 0 && (
-            <div className="pt-5 border-t border-zinc-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div className="inline-flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5">
+            <div className="pt-5 border-t border-zinc-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+              <div className="inline-flex min-h-[46px] items-center justify-between rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
                   onClick={handleDecrement}
                   disabled={quantity <= 1}
                   aria-label="Disminuir cantidad"
+                  className="rounded-full"
                 >
-                  <MinusIcon className="size-3.5" />
+                  <MinusIcon className="size-4" />
                 </Button>
-                <span className="min-w-[3ch] text-center text-sm font-bold text-zinc-900">
+                <span className="min-w-[3ch] text-center text-sm font-extrabold text-[#1e082b]">
                   {quantity}
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
                   onClick={handleIncrement}
                   aria-label="Aumentar cantidad"
+                  className="rounded-full"
                 >
-                  <PlusIcon className="size-3.5" />
+                  <PlusIcon className="size-4" />
                 </Button>
               </div>
 
@@ -315,10 +325,12 @@ function ProductDetail() {
                 size="lg"
                 disabled={!allOptionsSelected}
                 onClick={handleAdd}
-                className="flex-1 rounded-xl font-bold gap-2"
+                className="flex-1 min-h-[46px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] text-white font-bold gap-2 text-xs sm:text-sm px-5"
               >
-                <ShoppingBagIcon className="size-4" />
-                {allOptionsSelected ? 'Agregar al carrito' : 'Elige las opciones del paquete'}
+                <ShoppingBagIcon className="size-4 shrink-0" />
+                <span className="truncate">
+                  {allOptionsSelected ? 'Agregar al carrito' : 'Elige opciones del paquete'}
+                </span>
               </Button>
             </div>
           )}
