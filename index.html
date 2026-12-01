@@ -2,8 +2,8 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/Logo.png" />
-    <link rel="apple-touch-icon" href="/Logo.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-brand.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a0a0a" />
 
@@ -24,7 +24,9 @@
       property="og:description"
       content="Conejina Clásica, Especial y Premium con botánicos naturales, heno fresco de corte selecto y paquetes configurables con envío gratis a todo México."
     />
-    <meta property="og:image" content="https://mrrabbitmexico.com.mx/Logo.png" />
+    <meta property="og:image" content="https://mrrabbitmexico.com.mx/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="MR. RABBIT — Nutrición Especializada para Conejos y Cuyos" />
 
     <!-- Twitter Card -->
@@ -34,7 +36,33 @@
       name="twitter:description"
       content="Alimentación natural, henos selectos y paquetes configurables con envío gratis para conejos y cuyos."
     />
-    <meta name="twitter:image" content="https://mrrabbitmexico.com.mx/Logo.png" />
+    <meta name="twitter:image" content="https://mrrabbitmexico.com.mx/og-cover.png" />
+
+    <!-- Datos estructurados Schema.org (PetStore / Organization) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["PetStore", "Organization"],
+        "name": "MR. RABBIT",
+        "url": "https://mrrabbitmexico.com.mx",
+        "logo": "https://mrrabbitmexico.com.mx/favicon-brand.png",
+        "image": "https://mrrabbitmexico.com.mx/og-cover.png",
+        "description": "Tienda especializada en alimentación botánica natural, Conejina Clásica, Especial y Premium, henos selectos y paquetes configurables para conejos y cuyos en México.",
+        "telephone": "+52 614 232 8935",
+        "currenciesAccepted": "MXN",
+        "priceRange": "$$",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Chihuahua",
+          "addressRegion": "Chih.",
+          "addressCountry": "MX"
+        },
+        "sameAs": [
+          "https://www.instagram.com/mr.rabbit.mx",
+          "https://www.facebook.com/MR.RABBITCUU/"
+        ]
+      }
+    </script>
 
     <!-- Google Fonts: Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

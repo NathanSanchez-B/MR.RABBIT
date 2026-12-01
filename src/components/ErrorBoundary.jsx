@@ -1,62 +1,44 @@
 import { Component } from 'react';
 import { AlertTriangleIcon, RefreshCwIcon, HomeIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-const CHUNK_RELOAD_KEY = 'mr_rabbit_chunk_reload_path';
-
-function isDynamicChunkError(error) {
-  const msg = String(error?.message || error || '');
-  return /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk|Unable to preload CSS/i.test(
-    msg
-  );
-}
+import {
+  canAutoReloadChunk,
+  forceManualReload,
+  isDynamicChunkError,
+  tryAutoReloadOnChunkError
+} from '../utils/chunkReload';
 
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, error: null };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
   }
 
   componentDidUpdate(prevProps) {
     if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
-      this.setState({ hasError: false });
+      this.setState({ hasError: false, error: null });
     }
   }
 
   componentDidCatch(error, errorInfo) {
-    if (isDynamicChunkError(error) && typeof window !== 'undefined') {
-      try {
-        const currentPath = window.location.pathname;
-        if (window.sessionStorage.getItem(CHUNK_RELOAD_KEY) !== currentPath) {
-          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, currentPath);
-          window.location.reload();
-          return;
-        }
-      } catch {
-        // Ignorar errores de sessionStorage en navegación privada estricta
-      }
+    if (tryAutoReloadOnChunkError(error)) {
+      return;
     }
     console.error('[ErrorBoundary] Error capturado en vista:', error, errorInfo);
   }
 
-  handleReload = () => {
-    if (typeof window !== 'undefined') {
-      try {
-        window.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-      } catch {
-        // noop
-      }
-      window.location.reload();
-    }
-  };
-
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    // Mientras se ejecuta la recarga automática única ante un chunk obsoleto, no mostrar tarjeta de error
+    if (isDynamicChunkError(this.state.error) && canAutoReloadChunk()) {
+      return null;
     }
 
     return (
@@ -81,7 +63,7 @@ class ErrorBoundary extends Component {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Button
               type="button"
-              onClick={this.handleReload}
+              onClick={forceManualReload}
               className="w-full sm:w-auto rounded-full bg-[#8e22bb] hover:bg-[#761ca0] text-white font-semibold gap-2 px-6"
             >
               <RefreshCwIcon className="size-4" />

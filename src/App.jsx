@@ -7,35 +7,58 @@ import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
+import CookieBanner from './components/CookieBanner';
 import { Toaster } from '@/components/ui/sonner';
+import { clearChunkReloadMarker, tryAutoReloadOnChunkError } from './utils/chunkReload';
 
 // Página principal cargada de inmediato
 import Home from './pages/Home';
 
+/**
+ * Envuelve React.lazy para recargar silenciosamente una sola vez si un chunk con hash viejo
+ * dejó de existir tras un nuevo despliegue en Firebase Hosting.
+ */
+function lazyWithRetry(importer) {
+  return lazy(() =>
+    importer()
+      .then((module) => {
+        clearChunkReloadMarker();
+        return module;
+      })
+      .catch((error) => {
+        if (tryAutoReloadOnChunkError(error)) {
+          // Mantener Suspense en estado de carga mientras el navegador completa window.location.reload()
+          return new Promise(() => {});
+        }
+        throw error;
+      })
+  );
+}
+
 // Rutas secundarias, legales y administrativas con carga diferida (Code Splitting)
-const Catalog = lazy(() => import('./pages/Catalog'));
-const ProductDetail = lazy(() => import('./pages/ProductDetail'));
-const CartPage = lazy(() => import('./pages/CartPage'));
-const CareGuide = lazy(() => import('./pages/CareGuide'));
-const About = lazy(() => import('./pages/About'));
-const Wholesale = lazy(() => import('./pages/Wholesale'));
-const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
-const MyOrders = lazy(() => import('./pages/MyOrders'));
-const CheckoutResult = lazy(() => import('./pages/CheckoutResult'));
-const AdminInventory = lazy(() => import('./pages/AdminInventory'));
-const AdminOrders = lazy(() => import('./pages/AdminOrders'));
-const NotFound = lazy(() => import('./pages/NotFound'));
-const PrivacyPolicy = lazy(() =>
+const Catalog = lazyWithRetry(() => import('./pages/Catalog'));
+const ProductDetail = lazyWithRetry(() => import('./pages/ProductDetail'));
+const CartPage = lazyWithRetry(() => import('./pages/CartPage'));
+const CareGuide = lazyWithRetry(() => import('./pages/CareGuide'));
+const About = lazyWithRetry(() => import('./pages/About'));
+const Wholesale = lazyWithRetry(() => import('./pages/Wholesale'));
+const Login = lazyWithRetry(() => import('./pages/Login'));
+const Register = lazyWithRetry(() => import('./pages/Register'));
+const MyOrders = lazyWithRetry(() => import('./pages/MyOrders'));
+const CheckoutResult = lazyWithRetry(() => import('./pages/CheckoutResult'));
+const AdminInventory = lazyWithRetry(() => import('./pages/AdminInventory'));
+const AdminOrders = lazyWithRetry(() => import('./pages/AdminOrders'));
+const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
+const PrivacyPolicy = lazyWithRetry(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPolicy }))
 );
-const TermsAndConditions = lazy(() =>
+const TermsAndConditions = lazyWithRetry(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.TermsAndConditions }))
 );
-const ShippingPolicy = lazy(() =>
+const ShippingPolicy = lazyWithRetry(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.ShippingPolicy }))
 );
-const ReturnsPolicy = lazy(() =>
+const ReturnsPolicy = lazyWithRetry(() =>
   import('./pages/LegalPages').then((m) => ({ default: m.ReturnsPolicy }))
 );
 
@@ -119,6 +142,7 @@ function App() {
           <AppRoutes />
 
           <Footer />
+          <CookieBanner />
           <WhatsAppButton />
           <Toaster richColors position="top-right" />
         </Router>

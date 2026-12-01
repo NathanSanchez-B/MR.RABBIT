@@ -65,7 +65,7 @@ function About() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-[28px] border border-zinc-200 bg-[#f3e8fa] aspect-[4/3]">
+              <div className="mx-auto max-w-md lg:max-w-none overflow-hidden rounded-[28px] border border-zinc-200 bg-[#f3e8fa] aspect-square lg:aspect-[4/5] max-h-[460px]">
                 <img
                   src={cruellaImg}
                   alt="Cruella — Mascota Oficial MR. RABBIT"
@@ -73,7 +73,7 @@ function About() {
                   height={1100}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover object-top"
+                  className="h-full w-full object-cover object-[50%_18%]"
                 />
               </div>
             </div>
