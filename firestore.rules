@@ -13,14 +13,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    function isValidNewOrder() {
-      return isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'pendiente'
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.cart is list
-        && request.resource.data.cart.size() > 0;
+    function hasAllowedUserKeys(data) {
+      return data.keys().hasOnly([
+        'email',
+        'displayName',
+        'role',
+        'phoneNumber',
+        'shippingAddress',
+        'createdAt',
+        'updatedAt'
+      ]);
     }
 
     // Catálogo (colección products): lectura pública; escritura solo administradores autenticados.
@@ -29,29 +31,31 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Perfiles: cada usuario crea solo SU documento inicial y siempre como 'customer'.
+    // Perfiles: cada usuario crea solo SU documento inicial, siempre como 'customer' y solo con campos permitidos.
     // El campo `role` nunca puede cambiarse desde el cliente (ni siquiera borrarse).
     // Los ascensos a 'admin' se hacen desde la consola de Firebase o con el Admin SDK.
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if isSignedIn()
         && request.auth.uid == uid
+        && hasAllowedUserKeys(request.resource.data)
         && request.resource.data.role == 'customer';
       allow update: if isSignedIn()
         && request.auth.uid == uid
+        && hasAllowedUserKeys(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
       allow delete: if false;
     }
 
     // Pedidos (colección orders):
     // - Lectura: dueño del pedido o administrador.
-    // - Creación: backend (Admin SDK) o cliente autenticado con orden válida en estado 'pendiente'.
+    // - Creación: cerrada al cliente; únicamente el backend (Firebase Admin SDK) crea órdenes.
     // - Modificación: solo administradores (ej. cambio de estado de entrega).
     // - Eliminación: denegada desde cliente para preservar historial contable.
     match /orders/{orderId} {
       allow read: if isSignedIn()
         && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isValidNewOrder();
+      allow create: if false;
       allow update: if isAdmin();
       allow delete: if false;
     }
