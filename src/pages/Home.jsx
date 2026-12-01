@@ -271,35 +271,35 @@ function Home() {
   return (
     <main className="w-full bg-white text-zinc-900 pb-24">
       {/* =====================================================================
-          SECCIÓN 1 — HERO COMERCIAL LIMPIO (DEGRADADO #faf7fc -> #ffffff + BENTO)
+          SECCIÓN 1 — HERO EDITORIAL + CRUELLA ORGÁNICA + BENTO DE 3 PRODUCTOS
           ===================================================================== */}
       <section className="relative border-b border-purple-100 bg-gradient-to-b from-[#faf7fc] to-white">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Columna Izquierda: Titular condensado + párrafo + 2 botones CTA */}
-            <div className="lg:col-span-6 flex flex-col items-start text-left min-w-0">
-              <h1 className="text-[2.35rem] sm:text-5xl lg:text-[4.5rem] leading-[0.95] tracking-tight font-black uppercase text-[#1e082b] mb-4">
+        <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-7 xl:gap-8 items-center">
+            {/* Bloque Izquierdo: Titular condensado + párrafo + 2 botones CTA */}
+            <div className="md:col-span-12 lg:col-span-5 flex flex-col items-start text-left min-w-0">
+              <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.15rem] xl:text-[3.85rem] leading-[0.95] tracking-tight font-black uppercase text-[#1e082b] mb-4">
                 ALIMENTO BOTÁNICO REAL PARA{' '}
                 <span className="text-[#8e22bb]">CONEJOS Y CUYOS</span>.
               </h1>
 
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl mb-7">
+              <p className="text-sm xl:text-base text-zinc-600 leading-relaxed max-w-xl mb-6">
                 Desde nuestra línea de{' '}
                 <strong className="text-[#1e082b]">Conejina Clásica, Especial y Premium</strong>{' '}
                 enriquecida con caléndula, rosa de castilla y manzanilla, hasta henos frescos de
                 corte selecto y paquetes configurables con envío gratis.
               </p>
 
-              {/* Cápsulas de botones */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+              {/* Cápsulas de botones CTA */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
                 <Button
                   asChild
                   size="lg"
-                  className="min-h-[46px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.98] text-white px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider gap-2"
+                  className="min-h-[46px] rounded-full bg-[#8e22bb] hover:bg-[#771b9e] active:scale-[0.98] text-white px-5 xl:px-6 text-xs xl:text-sm font-extrabold uppercase tracking-wider gap-2 whitespace-nowrap"
                 >
                   <Link to="/catalogo" className="no-underline">
                     Explorar Catálogo
-                    <ArrowRightIcon className="size-4" />
+                    <ArrowRightIcon className="size-4 shrink-0" />
                   </Link>
                 </Button>
 
@@ -307,7 +307,7 @@ function Home() {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="min-h-[46px] rounded-full px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.98]"
+                  className="min-h-[46px] rounded-full px-5 xl:px-6 text-xs xl:text-sm font-extrabold uppercase tracking-wider border-zinc-300 bg-white text-[#1e082b] hover:bg-emerald-50 hover:text-emerald-900 hover:border-[#10b981] active:scale-[0.98] whitespace-nowrap"
                 >
                   <a href="#paquetes" className="no-underline">
                     <TruckIcon className="size-4 text-[#10b981] mr-1.5 shrink-0" />
@@ -317,88 +317,74 @@ function Home() {
               </div>
             </div>
 
-            {/* Columna Derecha: Bento Grid separando Línea Conejina (empaque real) y Cruella (Mascota Oficial) */}
-            <div className="lg:col-span-6 min-w-0">
-              <div className="mx-auto w-full rounded-[28px] border border-purple-200/70 bg-[#faf7fc] p-3 sm:p-5">
-                <div className="grid grid-cols-2 gap-3 items-stretch">
-                  {/* Tarjeta 1: Línea Conejina MR. RABBIT con fotografía real de empaque */}
-                  <div className="col-span-2 sm:col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-3">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3">
+            {/* Imagen Editorial Central: Cruella integrada de forma orgánica (sin tarjeta, borde ni badges) */}
+            <figure className="md:col-span-5 lg:col-span-3 m-0 min-w-0">
+              <div className="relative overflow-hidden rounded-[28px]">
+                <img
+                  src={cruellaImg}
+                  alt="Cruella — Embajadora MR. RABBIT"
+                  loading="eager"
+                  className="w-full max-h-[260px] md:max-h-[360px] lg:max-h-none lg:h-[380px] xl:h-[410px] object-cover object-top block"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#faf7fc]/75 via-[#faf7fc]/20 to-transparent"
+                />
+              </div>
+              <figcaption className="mt-2 text-center lg:text-left px-1 text-[11px] font-medium tracking-wide text-zinc-500">
+                Cruella · Embajadora MR. RABBIT
+              </figcaption>
+            </figure>
+
+            {/* Bento Derecho: Exclusivamente los 3 productos reales con empaque sobre fondo blanco */}
+            <div className="md:col-span-7 lg:col-span-4 min-w-0">
+              <div className="mx-auto w-full rounded-[28px] border border-purple-200/70 bg-[#faf7fc] p-3 sm:p-3.5">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
+                  {/* Producto 1: Línea Conejina MR. RABBIT */}
+                  <a
+                    href="#comparativa-conejinas"
+                    className="group col-span-2 flex flex-col justify-between rounded-[22px] border border-zinc-200/90 bg-white p-3 no-underline transition-colors duration-200 hover:border-[#8e22bb]/60"
+                  >
+                    <div className="relative h-40 sm:h-44 lg:h-40 xl:h-44 w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white">
                       <img
                         src={resolveProductImage('comparativa-conejinas.jpg')}
                         alt="Empaques Línea Conejina MR. RABBIT"
                         loading="eager"
-                        className="h-full w-full object-contain object-center"
+                        className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                       />
-                      <div className="absolute top-2.5 left-2.5">
-                        <Badge className="rounded-full bg-[#8e22bb] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 hover:bg-[#8e22bb]">
-                          FÓRMULAS EXCLUSIVAS
-                        </Badge>
-                      </div>
+                      <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
+                        FÓRMULAS EXCLUSIVAS
+                      </span>
                     </div>
 
-                    <div className="pt-3 px-0.5 flex items-end justify-between gap-2">
+                    <div className="pt-2.5 px-0.5 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block truncate">
                           LÍNEA CONEJINA MR. RABBIT
                         </span>
-                        <p className="text-xs font-extrabold text-[#1e082b] m-0 leading-snug">
+                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] m-0 truncate">
                           Clásica · Especial · Premium Botánica
                         </p>
                       </div>
-                      <a
-                        href="#comparativa-conejinas"
-                        className="rounded-full bg-[#faf7fc] border border-purple-200/80 px-2.5 py-1 text-[11px] font-extrabold text-[#8e22bb] hover:bg-purple-100/60 shrink-0 no-underline whitespace-nowrap"
-                      >
+                      <span className="rounded-full bg-[#faf7fc] border border-purple-200/80 px-2.5 py-1 text-[11px] font-extrabold text-[#8e22bb] group-hover:bg-purple-100/60 shrink-0 whitespace-nowrap">
                         Comparar &rarr;
-                      </a>
+                      </span>
                     </div>
-                  </div>
+                  </a>
 
-                  {/* Tarjeta 2: Cruella — Mascota Oficial / Identidad MR. RABBIT */}
-                  <Link
-                    to="/nosotros"
-                    className="group col-span-2 sm:col-span-1 flex flex-col justify-between rounded-[24px] border border-purple-200/80 bg-[#f3e8fa] p-3 no-underline transition-colors hover:border-[#8e22bb]/60"
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-[#f3e8fa]">
-                      <img
-                        src={cruellaImg}
-                        alt="Cruella — Mascota Oficial MR. RABBIT"
-                        loading="eager"
-                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                      <div className="absolute top-2.5 left-2.5">
-                        <Badge className="rounded-full bg-neutral-950/85 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 hover:bg-neutral-950">
-                          MASCOTA OFICIAL
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 px-0.5 flex items-end justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8e22bb] block truncate">
-                          IDENTIDAD MR. RABBIT
-                        </span>
-                        <p className="text-xs font-extrabold text-[#1e082b] group-hover:text-[#8e22bb] m-0 leading-snug">
-                          Conoce nuestra historia &rarr;
-                        </p>
-                      </div>
-                    </div>
-                  </Link>
-
-                  {/* Tarjeta 3: Heno de Avena */}
+                  {/* Producto 2: Heno de Avena MR. RABBIT 1 kg */}
                   <Link
                     to="/catalogo?categoria=alimento-conejos"
-                    className="group col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
+                    className="group col-span-1 flex flex-col justify-between rounded-[22px] border border-zinc-200/90 bg-white p-2.5 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
                   >
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={henoAvenaImg}
+                        src={resolveProductImage(henoAvenaImg)}
                         alt="Heno de Avena MR. RABBIT 1 kg"
                         loading="eager"
-                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                       />
-                      <span className="absolute top-2 left-2 rounded-full bg-[#10b981] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
+                      <span className="absolute top-2 left-2 rounded-full bg-[#10b981] px-2 py-0.5 text-[9px] leading-none font-black uppercase tracking-wider text-white">
                         CORTE FRESCO
                       </span>
                     </div>
@@ -412,19 +398,19 @@ function Home() {
                     </div>
                   </Link>
 
-                  {/* Tarjeta 4: Tubo para Roer Mix de Hierbas */}
+                  {/* Producto 3: Tubo para Roer Mix de Hierbas */}
                   <Link
                     to="/catalogo?categoria=snacks"
-                    className="group col-span-1 flex flex-col justify-between rounded-[24px] border border-zinc-200/90 bg-white p-2.5 sm:p-3 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
+                    className="group col-span-1 flex flex-col justify-between rounded-[22px] border border-zinc-200/90 bg-white p-2.5 transition-colors duration-200 hover:border-[#8e22bb]/60 no-underline"
                   >
-                    <div className="relative aspect-square w-full overflow-hidden rounded-[18px] border border-zinc-100 bg-white p-3 mb-2">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-[16px] border border-zinc-100 bg-white mb-2">
                       <img
-                        src={tuboParaRoerImg}
-                        alt="Tubo Mix de Hierbas MR. RABBIT"
+                        src={resolveProductImage(tuboParaRoerImg)}
+                        alt="Tubo para Roer Mix de Hierbas"
                         loading="eager"
-                        className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="h-full w-full bg-white object-contain object-center p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                       />
-                      <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2.5 py-1 text-[10px] leading-none font-black uppercase tracking-wider text-white">
+                      <span className="absolute top-2 left-2 rounded-full bg-[#8e22bb] px-2 py-0.5 text-[9px] leading-none font-black uppercase tracking-wider text-white">
                         100% BOTÁNICO
                       </span>
                     </div>
